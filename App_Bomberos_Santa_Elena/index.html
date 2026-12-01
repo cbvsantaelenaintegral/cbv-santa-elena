@@ -109,8 +109,8 @@
     </div>
   </div>
 
-  <!-- MODAL CAMBIO DE PIN CON BOTÓN CANCELAR -->
-  <div id="forcePinModal" class="hidden fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4">
+  <!-- MODAL CAMBIO DE PIN CON PRIORIDAD ALTA -->
+  <div id="forcePinModal" class="hidden fixed inset-0 bg-slate-950/80 z-[60] flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-4 border-amber-400 shadow-2xl space-y-4">
       <div class="text-center">
         <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto text-xl mb-2">
@@ -128,32 +128,46 @@
         <button type="button" onclick="closeOwnPinModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black py-3 rounded-xl uppercase text-xs">
           <i class="fa-solid fa-arrow-left mr-1"></i> Cancelar
         </button>
-        <button type="button" onclick="submitNewOwnPin()" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-black py-3 rounded-xl uppercase text-xs">
+        <button type="button" id="btnSaveOwnPin" onclick="submitNewOwnPin()" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-black py-3 rounded-xl uppercase text-xs">
           Guardar PIN
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CLAVE ADMINISTRADOR PARA SALIR DE CENTRAL -->
-  <div id="centralUnlockModal" class="hidden fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
+  <!-- MODAL SALIDA PROTEGIDA CON PIN (TODOS LOS ROLES) -->
+  <div id="logoutPinModal" class="hidden fixed inset-0 bg-slate-950/85 z-[60] flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 border-4 border-red-700 shadow-2xl space-y-4">
       <div class="text-center">
         <div class="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center mx-auto text-xl mb-2">
           <i class="fa-solid fa-lock"></i>
         </div>
-        <h3 class="text-base font-black uppercase text-slate-900">Salida Protegida de Central</h3>
-        <p class="text-xs text-slate-600 mt-1">Ingresa la clave/PIN de Administrador para salir de la consola de Central.</p>
+        <h3 id="logoutModalTitle" class="text-base font-black uppercase text-slate-900">Salida Protegida</h3>
+        <p id="logoutModalSubtitle" class="text-xs text-slate-600 mt-1">
+          Ingresa tu PIN personal para confirmar el cierre de sesión y evitar salidas por error.
+        </p>
       </div>
-      <input type="password" id="centralAdminPinInput" inputmode="numeric" placeholder="Clave de Administrador"
+
+      <div id="logoutActiveShiftWarn" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 text-xs text-amber-950 space-y-2">
+        <div class="font-black uppercase text-amber-900">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Tienes un turno activo en curso
+        </div>
+        <label class="flex items-start gap-2 font-bold cursor-pointer">
+          <input type="checkbox" id="logoutAlsoEndShiftCheck" class="mt-0.5 w-4 h-4">
+          <span>Finalizar también mi turno activo al salir (si no marcas esta casilla, tu turno seguirá corriendo).</span>
+        </label>
+      </div>
+
+      <input type="password" id="logoutPinInput" inputmode="numeric" placeholder="Ingresa tu PIN"
         class="w-full border-2 border-slate-300 rounded-xl px-4 py-3 text-center font-black tracking-widest text-sm select-text">
-      <div id="centralUnlockError" class="hidden text-xs font-bold text-red-700 text-center"></div>
+      <div id="logoutPinError" class="hidden text-xs font-bold text-red-700 text-center"></div>
+
       <div class="flex gap-2">
-        <button type="button" onclick="closeCentralUnlockModal()" class="flex-1 bg-slate-200 text-slate-800 font-black py-2.5 rounded-xl uppercase text-xs">
+        <button type="button" onclick="closeLogoutPinModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black py-2.5 rounded-xl uppercase text-xs">
           Cancelar
         </button>
-        <button type="button" onclick="confirmCentralAdminUnlock()" class="flex-1 bg-red-700 text-white font-black py-2.5 rounded-xl uppercase text-xs">
-          Autorizar Salida
+        <button type="button" id="btnConfirmLogoutPin" onclick="confirmProtectedLogout()" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-black py-2.5 rounded-xl uppercase text-xs">
+          Confirmar Salida
         </button>
       </div>
     </div>
@@ -381,7 +395,7 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 4: ADMINISTRACIÓN (SOLO ROL ADMINISTRADOR — RESPONSIVE SIN CORTES EN MÓVIL) -->
+      <!-- PESTAÑA 4: ADMINISTRACIÓN -->
       <section id="TAB_ADMIN" class="hidden space-y-5 w-full">
 
         <!-- CIERRE DEFINITIVO DE TURNOS ABIERTOS POR OLVIDO (SOLO ADMIN) -->
@@ -636,7 +650,7 @@
     const EXTERNAL_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxLQvXeiYO3KmDhqx1Q25qZNStOVQ_J87v16Rqexa7_4vIIvJLlG3vWzjIhXk-4drO7BQ/exec';
     const FIXED_STATION_LAT = 3.65855;
     const FIXED_STATION_LNG = -76.24802;
-    const STORAGE_KEY_SESSION = 'cbv_santa_elena_secure_session_v18';
+    const STORAGE_KEY_SESSION = 'cbv_santa_elena_secure_session_v19';
     const EMERGENCY_AUTO_OFF_SEC = 60;
 
     let currentSession = null;
@@ -651,7 +665,7 @@
     let exemptUnitsDraft = [];
     let exemptInitialized = false;
     let isSyncingNow = false;
-    let autoClosingOnExit = false;
+    let pinPromptShownThisSession = false;
 
     // CONTROL DE AUDIO PRO (HTML5 WAV + WEBAUDIO)
     let sirenAudioCtx = null;
@@ -669,7 +683,12 @@
       });
     }
 
-    // GENERA UN ARCHIVO WAV REAL DE SIRENA DE BOMBEROS EN MEMORIA (REPRODUCE INCLUSO CON SWITCH DE SILENCIO EN iOS)
+    function needsPinChange(userObj) {
+      if (!userObj) return false;
+      const v = userObj.cambioPin;
+      return v === true || String(v || '').trim().toUpperCase() === 'SI';
+    }
+
     function buildSirenWavBlobUrl() {
       if (sirenWavUrl) return sirenWavUrl;
       const sampleRate = 22050;
@@ -777,7 +796,6 @@
       } catch (e) {}
     }
 
-    // DESBLOQUEO SILENCIOSO DE AUDIO EN EL PRIMER TOQUE DEL USUARIO (iOS + ANDROID)
     function preUnlockAudioEngine() {
       requestScreenWakeLock();
       requestNotificationPermissionIfNeeded();
@@ -828,6 +846,7 @@
       if (!document.hidden && currentSession) {
         requestScreenWakeLock();
         pollEmergencyFast();
+        syncWithServer(false);
       }
     });
 
@@ -920,13 +939,10 @@
           return;
         }
 
+        pinPromptShownThisSession = false;
         currentSession = { token: res.token, user: res.user };
         localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
         enterApplication();
-
-        if (res.user.cambioPin) {
-          openOwnPinModal();
-        }
       } catch (err) {
         errBox.textContent = 'Error de conexión: ' + err.message;
         errBox.classList.remove('hidden');
@@ -941,6 +957,7 @@
       document.getElementById('confirmPersonalPin').value = '';
       document.getElementById('pinChangeMsg').classList.add('hidden');
       document.getElementById('forcePinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newPersonalPin').focus(), 80);
     }
 
     function closeOwnPinModal() {
@@ -951,6 +968,7 @@
       const p1 = document.getElementById('newPersonalPin').value.trim();
       const p2 = document.getElementById('confirmPersonalPin').value.trim();
       const msg = document.getElementById('pinChangeMsg');
+      const btn = document.getElementById('btnSaveOwnPin');
 
       if (!/^\d{4,6}$/.test(p1)) {
         msg.textContent = 'El PIN debe tener entre 4 y 6 números.';
@@ -963,16 +981,26 @@
         return;
       }
 
-      const res = await callServerApi({ action: 'CHANGE_OWN_PIN', token: currentSession.token, newPin: p1 });
-      if (!res.ok) {
-        msg.textContent = res.error;
+      btn.disabled = true;
+      msg.classList.add('hidden');
+      try {
+        const res = await callServerApi({ action: 'CHANGE_OWN_PIN', token: currentSession.token, newPin: p1 });
+        if (!res.ok) {
+          msg.textContent = res.error;
+          msg.classList.remove('hidden');
+          return;
+        }
+        currentSession.user.cambioPin = false;
+        pinPromptShownThisSession = true;
+        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
+        closeOwnPinModal();
+        alert('PIN actualizado correctamente.');
+      } catch (err) {
+        msg.textContent = 'Error de conexión: ' + err.message;
         msg.classList.remove('hidden');
-        return;
+      } finally {
+        btn.disabled = false;
       }
-      currentSession.user.cambioPin = false;
-      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
-      closeOwnPinModal();
-      alert('PIN actualizado correctamente.');
     }
 
     function applyRoleLayout(rol) {
@@ -1014,11 +1042,18 @@
       document.getElementById('headerUserMeta').textContent = `${u.rango} • ${rol}`;
 
       applyRoleLayout(rol);
+
+      if (!isCentralUser(rol) && needsPinChange(u) && !pinPromptShownThisSession) {
+        pinPromptShownThisSession = true;
+        openOwnPinModal();
+      }
+
       syncWithServer(true);
     }
 
     function clearSessionOnly() {
       currentSession = null;
+      pinPromptShownThisSession = false;
       localStorage.removeItem(STORAGE_KEY_SESSION);
       stopLocalSirenSound();
       document.getElementById('appShell').classList.add('hidden');
@@ -1026,67 +1061,115 @@
       document.getElementById('loginPin').value = '';
     }
 
-    function closeCentralUnlockModal() {
-      document.getElementById('centralUnlockModal').classList.add('hidden');
-      document.getElementById('centralAdminPinInput').value = '';
-      document.getElementById('centralUnlockError').classList.add('hidden');
+    function logoutUser() {
+      if (!currentSession) return;
+      const rol = String(currentSession.user?.rol || 'DIGITADOR').toUpperCase();
+      const isCentral = isCentralUser(rol);
+      const myActive = appState.turnos.find(t => t.cedula === currentSession.user.cedula && t.estado === 'ACTIVO');
+
+      document.getElementById('logoutPinInput').value = '';
+      document.getElementById('logoutPinError').classList.add('hidden');
+
+      if (isCentral) {
+        document.getElementById('logoutModalTitle').textContent = 'Salida Protegida de Central';
+        document.getElementById('logoutModalSubtitle').textContent =
+          'Ingresa la clave/PIN de Administrador para salir de la consola de Central.';
+        document.getElementById('logoutPinInput').placeholder = 'Clave / PIN de Administrador';
+        document.getElementById('logoutActiveShiftWarn').classList.add('hidden');
+      } else {
+        document.getElementById('logoutModalTitle').textContent = 'Confirmar Salida del Sistema';
+        document.getElementById('logoutModalSubtitle').textContent =
+          'Ingresa tu PIN personal para cerrar sesión y evitar salidas accidentales.';
+        document.getElementById('logoutPinInput').placeholder = 'Tu PIN personal';
+
+        if (myActive) {
+          document.getElementById('logoutAlsoEndShiftCheck').checked = false;
+          document.getElementById('logoutActiveShiftWarn').classList.remove('hidden');
+        } else {
+          document.getElementById('logoutActiveShiftWarn').classList.add('hidden');
+        }
+      }
+
+      document.getElementById('logoutPinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('logoutPinInput').focus(), 100);
     }
 
-    async function confirmCentralAdminUnlock() {
-      const adminPin = document.getElementById('centralAdminPinInput').value.trim();
-      const errEl = document.getElementById('centralUnlockError');
+    function closeLogoutPinModal() {
+      document.getElementById('logoutPinModal').classList.add('hidden');
+      document.getElementById('logoutPinInput').value = '';
+      document.getElementById('logoutPinError').classList.add('hidden');
+    }
+
+    async function confirmProtectedLogout() {
+      if (!currentSession) return;
+      const pin = document.getElementById('logoutPinInput').value.trim();
+      const errEl = document.getElementById('logoutPinError');
+      const btn = document.getElementById('btnConfirmLogoutPin');
       errEl.classList.add('hidden');
 
-      const res = await callServerApi({ action: 'VERIFY_ADMIN_UNLOCK', adminPin });
-      if (!res.ok) {
-        errEl.textContent = res.error || 'Clave inválida.';
+      if (!pin) {
+        errEl.textContent = 'Debes ingresar el PIN para salir.';
         errEl.classList.remove('hidden');
         return;
       }
-      closeCentralUnlockModal();
-      clearSessionOnly();
-    }
 
-    async function logoutUser() {
-      if (currentSession && isCentralUser(currentSession.user?.rol)) {
-        document.getElementById('centralAdminPinInput').value = '';
-        document.getElementById('centralUnlockError').classList.add('hidden');
-        document.getElementById('centralUnlockModal').classList.remove('hidden');
-        return;
-      }
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
 
-      if (currentSession) {
+      try {
+        const rol = String(currentSession.user?.rol || 'DIGITADOR').toUpperCase();
+        const isCentral = isCentralUser(rol);
+
+        if (isCentral) {
+          const res = await callServerApi({
+            action: 'VERIFY_ADMIN_UNLOCK',
+            adminPin: pin,
+            token: currentSession.token
+          });
+          if (!res.ok) {
+            errEl.textContent = res.error || 'Clave de Administrador incorrecta.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          closeLogoutPinModal();
+          clearSessionOnly();
+          return;
+        }
+
         const myActive = appState.turnos.find(t => t.cedula === currentSession.user.cedula && t.estado === 'ACTIVO');
-        if (myActive) {
+        const shouldEndShift = myActive && document.getElementById('logoutAlsoEndShiftCheck').checked;
+
+        const verifyRes = await callServerApi({
+          action: 'VERIFY_OWN_PIN_LOGOUT',
+          token: currentSession.token,
+          pin: pin
+        });
+        if (!verifyRes.ok) {
+          errEl.textContent = verifyRes.error || 'PIN personal incorrecto.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (shouldEndShift) {
           try {
-            await callServerApi({ action: 'END_SHIFT', token: currentSession.token, id: myActive.id }, true);
+            await callServerApi({
+              action: 'END_SHIFT',
+              token: currentSession.token,
+              id: myActive.id
+            }, true);
           } catch (e) {}
         }
+
+        closeLogoutPinModal();
+        clearSessionOnly();
+      } catch (err) {
+        errEl.textContent = 'Error de conexión: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Salida';
       }
-      clearSessionOnly();
     }
-
-    function handleAppExitAutoClose() {
-      if (!currentSession || autoClosingOnExit) return;
-      if (isCentralUser(currentSession.user?.rol)) return;
-
-      const myActive = appState.turnos.find(t => t.cedula === currentSession.user.cedula && t.estado === 'ACTIVO');
-      if (!myActive) return;
-
-      autoClosingOnExit = true;
-      try {
-        fetch(EXTERNAL_GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'END_SHIFT', token: currentSession.token, id: myActive.id }),
-          keepalive: true
-        }).catch(() => {});
-      } catch (e) {}
-      localStorage.removeItem(STORAGE_KEY_SESSION);
-    }
-
-    window.addEventListener('pagehide', handleAppExitAutoClose);
-    window.addEventListener('beforeunload', handleAppExitAutoClose);
 
     async function syncWithServer(showSpinner = false) {
       if (!currentSession || isSyncingNow) return;
@@ -1101,6 +1184,15 @@
         appState.emergency = res.emergency || { active: false };
         appState.personal = res.personal || [];
         appState.turnos = res.turnos || [];
+
+        if (typeof res.cambioPin === 'boolean') {
+          currentSession.user.cambioPin = res.cambioPin;
+          localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
+          if (!isCentralUser(currentSession.user?.rol) && res.cambioPin && !pinPromptShownThisSession) {
+            pinPromptShownThisSession = true;
+            openOwnPinModal();
+          }
+        }
 
         const unitExempt = Array.isArray(appState.geofence.exemptCedulas) &&
                          appState.geofence.exemptCedulas.includes(String(currentSession.user.cedula).trim());
@@ -1885,7 +1977,6 @@
     function startLocalSirenSound() {
       if (isCentralUser(currentSession?.user?.rol)) return;
 
-      // 1. MOTOR PRINCIPAL: HTML5 AUDIO WAV (SUENA EN iOS INCLUSO CON SWITCH DE SILENCIO)
       try {
         const el = initSirenAudioElement();
         if (el && el.paused) {
