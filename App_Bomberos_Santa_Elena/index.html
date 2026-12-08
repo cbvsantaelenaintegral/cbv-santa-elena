@@ -173,6 +173,54 @@
     </div>
   </div>
 
+  <!-- MODAL DESACTIVACIÓN MANUAL DE UNIDAD (REQUIERE CÉDULA DEL COMANDANTE DE GUARDIA) -->
+  <div id="centralForceCloseModal" class="hidden fixed inset-0 bg-slate-950/85 z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-4 border-red-700 shadow-2xl space-y-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-black uppercase text-slate-900">Salida Forzada de Unidad</h3>
+          <p class="text-[11px] text-slate-500">Requiere validación del Comandante de Guardia activo</p>
+        </div>
+      </div>
+
+      <input type="hidden" id="forceCloseShiftId">
+
+      <div id="forceCloseTargetSummary" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-1"></div>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+          Cédula del Comandante de Guardia Activo *
+        </label>
+        <input type="text" id="forceCloseCommanderCedula" inputmode="numeric" placeholder="Ingresa la cédula del Comandante de Guardia"
+          class="w-full border-2 border-slate-300 focus:border-red-700 rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none select-text">
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+          Motivo / Observación del Cierre *
+        </label>
+        <input type="text" id="forceCloseReason" placeholder="Ej: Unidad finalizó guardia y omitió registrar salida"
+          class="w-full border-2 border-slate-300 focus:border-red-700 rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none select-text">
+      </div>
+
+      <div id="forceCloseErrorMsg" class="hidden bg-red-50 border border-red-300 text-red-800 text-xs font-bold p-2.5 rounded-xl"></div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeCentralForceCloseModal()"
+          class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-black py-2.5 rounded-xl text-xs uppercase">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmCentralForceClose" onclick="submitCentralForceClose()"
+          class="flex-1 bg-red-700 hover:bg-red-800 text-white font-black py-2.5 rounded-xl text-xs uppercase">
+          Confirmar Baja
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- APLICACIÓN PRINCIPAL -->
   <div id="appShell" class="hidden w-full">
     <header class="bg-gradient-to-r from-red-900 via-red-700 to-red-900 text-white shadow-lg border-b-4 border-amber-400 w-full relative z-30">
@@ -392,6 +440,27 @@
             <i class="fa-brands fa-whatsapp text-lg"></i>
             <span>Enviar Reporte a Grupo WhatsApp</span>
           </button>
+        </div>
+
+        <!-- GESTIÓN Y CONTROL DE UNIDADES ACTIVAS (CENTRAL DE EMERGENCIA) -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-slate-200 space-y-3 w-full">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black uppercase text-slate-900">
+                <i class="fa-solid fa-truck-medical text-red-700 mr-1"></i> Unidades Activas en Servicio
+              </h3>
+              <p id="centralCommanderStatusText" class="text-xs font-bold text-slate-500">
+                Verificando Comandante de Guardia activo...
+              </p>
+            </div>
+            <span id="centralActiveUnitsBadge" class="text-[11px] font-black px-3 py-1 rounded-full bg-slate-100 text-slate-800">
+              0 Unidades
+            </span>
+          </div>
+
+          <div id="centralActiveUnitsList" class="space-y-2 text-xs">
+            <div class="text-slate-500 italic">Sincronizando unidades activas...</div>
+          </div>
         </div>
       </section>
 
@@ -650,7 +719,7 @@
     const EXTERNAL_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxLQvXeiYO3KmDhqx1Q25qZNStOVQ_J87v16Rqexa7_4vIIvJLlG3vWzjIhXk-4drO7BQ/exec';
     const FIXED_STATION_LAT = 3.65855;
     const FIXED_STATION_LNG = -76.24802;
-    const STORAGE_KEY_SESSION = 'cbv_santa_elena_secure_session_v19';
+    const STORAGE_KEY_SESSION = 'cbv_santa_elena_secure_session_v20';
     const EMERGENCY_AUTO_OFF_SEC = 60;
 
     let currentSession = null;
@@ -1056,6 +1125,7 @@
       pinPromptShownThisSession = false;
       localStorage.removeItem(STORAGE_KEY_SESSION);
       stopLocalSirenSound();
+      closeCentralForceCloseModal();
       document.getElementById('appShell').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('loginPin').value = '';
@@ -1205,6 +1275,7 @@
 
         updateEmergencyUI();
         renderTurnoView();
+        renderCentralActiveUnits();
         renderMyHoursView();
         if (String(currentSession.user.rol).toUpperCase() === 'ADMINISTRADOR') {
           if (!exemptInitialized) {
@@ -1346,6 +1417,164 @@
         return;
       }
       await syncWithServer(true);
+    }
+
+    // === GESTIÓN Y DESACTIVACIÓN MANUAL DESDE CENTRAL DE EMERGENCIA ===
+    function getActiveGuardCommander() {
+      return appState.turnos.find(t =>
+        String(t.estado || '').toUpperCase().trim() === 'ACTIVO' &&
+        String(t.condicion || '').toUpperCase().trim() === 'COMANDANTE DE GUARDIA'
+      ) || null;
+    }
+
+    function renderCentralActiveUnits() {
+      const listEl = document.getElementById('centralActiveUnitsList');
+      const badgeEl = document.getElementById('centralActiveUnitsBadge');
+      const cmdStatusEl = document.getElementById('centralCommanderStatusText');
+      if (!listEl || !badgeEl || !cmdStatusEl) return;
+
+      const activeShifts = appState.turnos.filter(t => String(t.estado || '').toUpperCase().trim() === 'ACTIVO');
+      const activeCommander = getActiveGuardCommander();
+
+      badgeEl.textContent = `${activeShifts.length} ${activeShifts.length === 1 ? 'Unidad' : 'Unidades'}`;
+
+      if (activeCommander) {
+        cmdStatusEl.className = 'text-xs font-bold text-emerald-700';
+        cmdStatusEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Comandante de Guardia activo: ${activeCommander.nombre} (CC: ${activeCommander.cedula})`;
+      } else {
+        cmdStatusEl.className = 'text-xs font-bold text-red-700';
+        cmdStatusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Sin Comandante de Guardia activo — Desactivación manual bloqueada`;
+      }
+
+      if (activeShifts.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 italic">No hay unidades activas en servicio en este momento.</div>';
+        return;
+      }
+
+      listEl.innerHTML = activeShifts.map(t => {
+        const startDate = new Date(t.inicio);
+        const startLabel = isNaN(startDate.getTime()) ? t.inicio : startDate.toLocaleString('es-CO');
+        const elapsedSec = isNaN(startDate.getTime()) ? 0 : Math.max(0, Math.floor((Date.now() - startDate.getTime()) / 1000));
+        const isCmd = String(t.condicion || '').toUpperCase().trim() === 'COMANDANTE DE GUARDIA';
+        const canDisable = Boolean(activeCommander);
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl border ${isCmd ? 'bg-amber-50/80 border-amber-300' : 'bg-slate-50 border-slate-200'}">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-black text-slate-900 break-words">${t.nombre}</span>
+                <span class="text-[11px] font-bold text-slate-500">(CC: ${t.cedula})</span>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isCmd ? 'bg-amber-400 text-slate-950' : 'bg-emerald-600 text-white'}">
+                  ${t.condicion}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-600 break-words">
+                Personal: <strong>${t.rango || 'UNIDAD'}</strong> • Estado/Actividad: <strong>${t.actividad || 'EN SERVICIO'}</strong>
+              </div>
+              <div class="text-[11px] text-slate-500">
+                Inicio: <strong>${startLabel}</strong> • Tiempo en servicio: <span class="font-mono font-black text-slate-800">${formatSecondsHMS(elapsedSec)}</span>
+              </div>
+            </div>
+
+            <button type="button"
+              onclick="${canDisable ? `openCentralForceCloseModal('${t.id}')` : `alert('No se puede desactivar la unidad: no hay un Comandante de Guardia activo en el sistema.')`}"
+              class="${canDisable ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'} font-black px-3.5 py-2 rounded-xl text-xs uppercase shrink-0 shadow-sm">
+              <i class="fa-solid fa-user-slash mr-1"></i> Desactivar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCentralForceCloseModal(shiftId) {
+      const activeCommander = getActiveGuardCommander();
+      if (!activeCommander) {
+        alert('Acción bloqueada: Actualmente no existe un Comandante de Guardia activo.');
+        return;
+      }
+      const targetShift = appState.turnos.find(t => String(t.id) === String(shiftId) && String(t.estado).toUpperCase() === 'ACTIVO');
+      if (!targetShift) {
+        alert('El turno seleccionado ya no está activo.');
+        return;
+      }
+
+      document.getElementById('forceCloseShiftId').value = targetShift.id;
+      document.getElementById('forceCloseCommanderCedula').value = '';
+      document.getElementById('forceCloseReason').value = '';
+      document.getElementById('forceCloseErrorMsg').classList.add('hidden');
+      document.getElementById('forceCloseTargetSummary').innerHTML = `
+        <div><strong>Unidad a desactivar:</strong> ${targetShift.nombre} (CC: ${targetShift.cedula})</div>
+        <div><strong>Personal / Condición:</strong> ${targetShift.rango || '-'} • ${targetShift.condicion}</div>
+        <div><strong>Actividad:</strong> ${targetShift.actividad || '-'}</div>
+        <div><strong>Inicio de turno:</strong> ${new Date(targetShift.inicio).toLocaleString('es-CO')}</div>
+      `;
+      document.getElementById('centralForceCloseModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('forceCloseCommanderCedula').focus(), 80);
+    }
+
+    function closeCentralForceCloseModal() {
+      document.getElementById('centralForceCloseModal').classList.add('hidden');
+      document.getElementById('forceCloseErrorMsg').classList.add('hidden');
+    }
+
+    async function submitCentralForceClose() {
+      const shiftId = document.getElementById('forceCloseShiftId').value.trim();
+      const commanderCedula = document.getElementById('forceCloseCommanderCedula').value.trim();
+      const reason = document.getElementById('forceCloseReason').value.trim();
+      const errBox = document.getElementById('forceCloseErrorMsg');
+      const btn = document.getElementById('btnConfirmCentralForceClose');
+      const activeCommander = getActiveGuardCommander();
+
+      errBox.classList.add('hidden');
+
+      if (!activeCommander) {
+        errBox.textContent = 'No hay un Comandante de Guardia activo en el sistema.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!commanderCedula) {
+        errBox.textContent = 'Debes ingresar la cédula del Comandante de Guardia activo.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (commanderCedula !== String(activeCommander.cedula).trim()) {
+        errBox.textContent = 'La cédula ingresada no coincide con el Comandante de Guardia activo.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!reason) {
+        errBox.textContent = 'Debes indicar el motivo/observación del cierre de turno.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Procesando...';
+
+      try {
+        const res = await callServerApi({
+          action: 'END_SHIFT',
+          token: currentSession.token,
+          id: shiftId,
+          forceCloseByCentral: true,
+          commanderCedula: commanderCedula,
+          reason: reason
+        });
+        if (!res.ok) {
+          errBox.textContent = res.error || 'No fue posible desactivar el turno.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        closeCentralForceCloseModal();
+        await syncWithServer(true);
+        alert('Turno desactivado y registrado en auditoría.');
+      } catch (err) {
+        errBox.textContent = 'Error de conexión: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Baja';
+      }
     }
 
     function renderAdminOpenShifts() {
@@ -2054,6 +2283,9 @@
       if (myActive) {
         const secs = Math.floor((Date.now() - new Date(myActive.inicio).getTime()) / 1000);
         document.getElementById('liveShiftTimer').textContent = formatSecondsHMS(secs);
+      }
+      if (isCentralUser(currentSession.user?.rol) && !document.hidden) {
+        renderCentralActiveUnits();
       }
       if (appState.emergency && appState.emergency.active) {
         updateEmergencyUI();
