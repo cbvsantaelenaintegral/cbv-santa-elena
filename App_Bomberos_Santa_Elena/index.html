@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>CBV Santa Elena - Control de Guardia y Horas v3.7</title>
+  <title>CBV Santa Elena - Control de Guardia y Horas v3.8</title>
   <link id="dynamicFavicon" rel="icon" type="image/png" href="./icon-192.png">
   <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="./icon-192.png">
   <link id="dynamicManifestLink" rel="manifest" href="./manifest.json">
@@ -79,7 +79,7 @@
             Fundado en 1988 • C.B.V.
           </span>
           <span class="app-version-badge inline-block bg-black/45 text-amber-200 border border-amber-300/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">
-            v3.7
+            v3.8
           </span>
         </div>
         <h1 class="text-xl font-black uppercase mt-2 leading-tight">
@@ -115,7 +115,7 @@
         </button>
 
         <div class="text-center text-[11px] font-bold text-slate-400 pt-1">
-          Sistema Operativo CBV Santa Elena • <span class="app-version-badge text-slate-600">v3.7</span>
+          Sistema Operativo CBV Santa Elena • <span class="app-version-badge text-slate-600">v3.8</span>
         </div>
       </form>
     </div>
@@ -243,7 +243,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-black uppercase text-amber-300 tracking-wider truncate">C.B.V. Santa Elena</span>
-                <span class="app-version-badge bg-black/40 text-amber-200 border border-amber-300/30 text-[9px] font-black px-1.5 py-0.2 rounded">v3.7</span>
+                <span class="app-version-badge bg-black/40 text-amber-200 border border-amber-300/30 text-[9px] font-black px-1.5 py-0.2 rounded">v3.8</span>
               </div>
               <div id="headerUserName" class="text-xs sm:text-sm font-black leading-tight truncate">UNIDAD BOMBERIL</div>
               <div id="headerUserMeta" class="text-[10px] sm:text-[11px] text-amber-100 truncate">Rango • Rol</div>
@@ -457,6 +457,70 @@
           </button>
         </div>
 
+        <!-- BOTÓN Y LISTA DESPLEGABLE INDEPENDIENTE: INGRESO DE UNIDAD POR EMERGENCIA -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-400 space-y-3 w-full">
+          <div>
+            <span class="bg-amber-100 text-amber-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+              Apoyo Operativo en Emergencia
+            </span>
+            <h3 class="text-base font-black uppercase text-slate-900 mt-1">
+              <i class="fa-solid fa-user-plus text-amber-600 mr-1"></i> Ingreso Manual de Unidad por Emergencia
+            </h3>
+            <p class="text-xs text-slate-500">
+              Para activar el turno de una unidad que por emergencia no pueda registrarse sola en su dispositivo.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                Unidad Bomberil (Lista Completa) *
+              </label>
+              <select id="centralEmergUnitSelect"
+                class="w-full border-2 border-slate-300 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
+                <option value="">Selecciona una unidad bomberil...</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                Disponibilidad / Condición
+              </label>
+              <select id="centralEmergCondition"
+                class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
+                <option value="DISPONIBLE">🟢 DISPONIBLE</option>
+                <option value="COMANDANTE DE GUARDIA">🟡 COMANDANTE DE GUARDIA</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                Actividad
+              </label>
+              <select id="centralEmergActivity"
+                class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
+                <option value="ATENCION DE EMERGENCIA">🚨 ATENCIÓN DE EMERGENCIA</option>
+                <option value="GUARDIA ORDINARIA">🛡️ GUARDIA ORDINARIA</option>
+                <option value="SERVICIO FUERA DE ESTACION">🚒 SERVICIO FUERA DE ESTACIÓN</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                Observación / Emergencia Atendida
+              </label>
+              <input type="text" id="centralEmergNote" placeholder="Ej: Apoyo inmediato a emergencia reportada por Central"
+                class="w-full border-2 border-slate-300 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none select-text">
+            </div>
+          </div>
+
+          <button type="button" id="btnCentralRegisterEmergencyUnit" onclick="registerUnitByEmergencyFromCentral()"
+            class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 px-4 rounded-xl uppercase text-xs shadow flex items-center justify-center gap-2">
+            <i class="fa-solid fa- siren-on fa-bolt"></i>
+            <span>Registrar Ingreso de Unidad por Emergencia</span>
+          </button>
+        </div>
+
         <!-- GESTIÓN Y CONTROL DE UNIDADES ACTIVAS (CENTRAL DE EMERGENCIA) -->
         <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-slate-200 space-y-3 w-full">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -489,7 +553,7 @@
               <i class="fa-solid fa-bolt mr-1"></i> Acceso Rápido Administración
             </span>
             <span id="adminVersionStatusLabel" class="text-[10px] font-bold text-slate-300">
-              App v3.7
+              App v3.8
             </span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] font-black">
@@ -785,7 +849,7 @@
 
     <!-- PIE DE PÁGINA CON VERSIÓN DE APP Y SERVIDOR -->
     <footer class="max-w-5xl mx-auto px-4 mt-8 text-center text-[11px] font-bold text-slate-500">
-      Cuerpo de Bomberos Voluntarios Santa Elena • Versión App <span class="app-version-badge font-black text-slate-700">v3.7</span>
+      Cuerpo de Bomberos Voluntarios Santa Elena • Versión App <span class="app-version-badge font-black text-slate-700">v3.8</span>
       <span id="footerServerApiVersion" class="text-slate-400"></span>
     </footer>
   </div>
@@ -816,7 +880,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.7';
+    const APP_VERSION = 'v3.8';
     const EXTERNAL_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxLQvXeiYO3KmDhqx1Q25qZNStOVQ_J87v16Rqexa7_4vIIvJLlG3vWzjIhXk-4drO7BQ/exec';
     const FIXED_STATION_LAT = 3.65855;
     const FIXED_STATION_LNG = -76.24802;
@@ -1390,6 +1454,13 @@
         appState.personal = res.personal || [];
         appState.turnos = res.turnos || [];
 
+        if (res.apiVersion) {
+          const footerSrv = document.getElementById('footerServerApiVersion');
+          const adminSrv = document.getElementById('adminVersionStatusLabel');
+          if (footerSrv) footerSrv.textContent = ` • API ${res.apiVersion}`;
+          if (adminSrv) adminSrv.textContent = `App ${APP_VERSION} • API ${res.apiVersion}`;
+        }
+
         if (typeof res.cambioPin === 'boolean') {
           currentSession.user.cambioPin = res.cambioPin;
           localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(currentSession));
@@ -1410,6 +1481,7 @@
 
         updateEmergencyUI();
         renderTurnoView();
+        renderCentralEmergencyUnitDropdown();
         renderCentralActiveUnits();
         renderMyHoursView();
         if (String(currentSession.user.rol).toUpperCase() === 'ADMINISTRADOR') {
@@ -1564,6 +1636,76 @@
         return;
       }
       await syncWithServer(true);
+    }
+
+    // === INGRESO DE UNIDAD POR EMERGENCIA DESDE CENTRAL ===
+    function renderCentralEmergencyUnitDropdown() {
+      const sel = document.getElementById('centralEmergUnitSelect');
+      if (!sel) return;
+      const prevVal = sel.value;
+
+      const activeRoster = appState.personal
+        .filter(p => p.activo !== false)
+        .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+
+      sel.innerHTML = '<option value="">Selecciona una unidad bomberil...</option>' +
+        activeRoster.map(p => {
+          const isBusy = appState.turnos.some(t => String(t.estado || '').toUpperCase() === 'ACTIVO' && String(t.cedula).trim() === String(p.cedula).trim());
+          return `<option value="${p.cedula}">${p.nombre} — ${p.rango || 'UNIDAD'} (CC: ${p.cedula})${isBusy ? ' [YA ACTIVO]' : ''}</option>`;
+        }).join('');
+
+      if (prevVal && activeRoster.some(p => String(p.cedula) === String(prevVal))) {
+        sel.value = prevVal;
+      }
+    }
+
+    async function registerUnitByEmergencyFromCentral() {
+      if (!isCentralUser(currentSession?.user?.rol)) {
+        alert('Solo el perfil CENTRAL DE EMERGENCIA puede registrar ingresos por emergencia.');
+        return;
+      }
+
+      const sel = document.getElementById('centralEmergUnitSelect');
+      const targetCedula = String(sel?.value || '').trim();
+      const condicion = document.getElementById('centralEmergCondition').value;
+      const actividad = document.getElementById('centralEmergActivity').value;
+      const note = document.getElementById('centralEmergNote').value.trim();
+      const btn = document.getElementById('btnCentralRegisterEmergencyUnit');
+
+      if (!targetCedula) {
+        alert('Selecciona primero una unidad bomberil de la lista desplegable.');
+        return;
+      }
+
+      const person = appState.personal.find(p => String(p.cedula).trim() === targetCedula);
+      const unitLabel = person ? `${person.nombre} (CC: ${targetCedula})` : `CC ${targetCedula}`;
+      if (!confirm(`¿Registrar ingreso por emergencia para ${unitLabel} con condición ${condicion}?`)) return;
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando ingreso...';
+
+      try {
+        const res = await callServerApi({
+          action: 'CENTRAL_START_EMERGENCY_SHIFT',
+          token: currentSession.token,
+          targetCedula: targetCedula,
+          condicion: condicion,
+          actividad: actividad,
+          note: note
+        });
+        if (!res.ok) {
+          alert(res.error || 'No se pudo registrar el ingreso por emergencia.');
+          return;
+        }
+        document.getElementById('centralEmergNote').value = '';
+        await syncWithServer(true);
+        alert(`Ingreso por emergencia registrado para ${unitLabel}.`);
+      } catch (err) {
+        alert('Error de conexión: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-bolt"></i> <span>Registrar Ingreso de Unidad por Emergencia</span>';
+      }
     }
 
     // === GESTIÓN Y DESACTIVACIÓN MANUAL DESDE CENTRAL DE EMERGENCIA ===
