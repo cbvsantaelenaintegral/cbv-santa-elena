@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>CBV Santa Elena - Control de Guardia y Horas</title>
+  <title>CBV Santa Elena - Control de Guardia y Horas v3.7</title>
   <link id="dynamicFavicon" rel="icon" type="image/png" href="./icon-192.png">
   <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="./icon-192.png">
   <link id="dynamicManifestLink" rel="manifest" href="./manifest.json">
@@ -38,6 +38,9 @@
       50% { background-color: #dc2626; }
     }
     .siren-active-banner { animation: sirenFlash 0.85s infinite; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] .accordion-chevron { transform: rotate(180deg); }
   </style>
 </head>
 <body class="min-h-screen text-slate-900 pb-12 select-none">
@@ -71,9 +74,14 @@
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-400">
       <div class="bg-gradient-to-r from-red-900 via-red-700 to-red-900 text-white p-6 text-center border-b-4 border-amber-400">
         <img src="./icon-192.png" onerror="this.style.display='none'" alt="Escudo CBV" class="w-20 h-20 mx-auto rounded-full bg-white p-1 border-2 border-amber-400 shadow-lg mb-3">
-        <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider">
-          Fundado en 1988 • C.B.V.
-        </span>
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider">
+            Fundado en 1988 • C.B.V.
+          </span>
+          <span class="app-version-badge inline-block bg-black/45 text-amber-200 border border-amber-300/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+            v3.7
+          </span>
+        </div>
         <h1 class="text-xl font-black uppercase mt-2 leading-tight">
           Bomberos Voluntarios<br>Santa Elena - Valle del Cauca
         </h1>
@@ -105,6 +113,10 @@
           <i class="fa-solid fa-right-to-bracket"></i>
           <span>Ingresar al Sistema</span>
         </button>
+
+        <div class="text-center text-[11px] font-bold text-slate-400 pt-1">
+          Sistema Operativo CBV Santa Elena • <span class="app-version-badge text-slate-600">v3.7</span>
+        </div>
       </form>
     </div>
   </div>
@@ -229,7 +241,10 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <img src="./icon-192.png" onerror="this.style.display='none'" class="w-11 h-11 rounded-full bg-white p-0.5 border-2 border-amber-400 shrink-0 object-contain">
             <div class="min-w-0">
-              <div class="text-[10px] font-black uppercase text-amber-300 tracking-wider truncate">C.B.V. Santa Elena</div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-black uppercase text-amber-300 tracking-wider truncate">C.B.V. Santa Elena</span>
+                <span class="app-version-badge bg-black/40 text-amber-200 border border-amber-300/30 text-[9px] font-black px-1.5 py-0.2 rounded">v3.7</span>
+              </div>
               <div id="headerUserName" class="text-xs sm:text-sm font-black leading-tight truncate">UNIDAD BOMBERIL</div>
               <div id="headerUserMeta" class="text-[10px] sm:text-[11px] text-amber-100 truncate">Rango • Rol</div>
             </div>
@@ -464,11 +479,45 @@
         </div>
       </section>
 
-      <!-- PESTAÑA 4: ADMINISTRACIÓN -->
-      <section id="TAB_ADMIN" class="hidden space-y-5 w-full">
+      <!-- PESTAÑA 4: ADMINISTRACIÓN (OPTIMIZADA PARA MÓVIL CON ACCESO RÁPIDO Y BLOQUES PLEGABLES) -->
+      <section id="TAB_ADMIN" class="hidden space-y-4 w-full">
 
-        <!-- CIERRE DEFINITIVO DE TURNOS ABIERTOS POR OLVIDO (SOLO ADMIN) -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-300 space-y-3 w-full">
+        <!-- BARRA DE ACCESO RÁPIDO MÓVIL -->
+        <div class="bg-slate-900 text-white rounded-2xl p-2.5 shadow-md border border-slate-700 sticky top-2 z-20">
+          <div class="flex items-center justify-between gap-2 px-1 mb-1.5">
+            <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">
+              <i class="fa-solid fa-bolt mr-1"></i> Acceso Rápido Administración
+            </span>
+            <span id="adminVersionStatusLabel" class="text-[10px] font-bold text-slate-300">
+              App v3.7
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] font-black">
+            <button type="button" onclick="jumpToAdminSection('secAdminOpenShifts')"
+              class="bg-white/10 hover:bg-white/20 text-white py-2 px-2 rounded-xl text-center truncate">
+              <i class="fa-solid fa-clock text-amber-300 mr-1"></i>Abiertos
+            </button>
+            <button type="button" onclick="jumpToAdminSection('secAdminConsolidated')"
+              class="bg-white/10 hover:bg-white/20 text-white py-2 px-2 rounded-xl text-center truncate">
+              <i class="fa-solid fa-chart-column text-emerald-300 mr-1"></i>Consolidado
+            </button>
+            <button type="button" onclick="jumpToAdminSection('secAdminUserForm', true)"
+              class="bg-amber-400 hover:bg-amber-300 text-slate-950 py-2 px-2 rounded-xl text-center truncate">
+              <i class="fa-solid fa-user-plus mr-1"></i>Unidad / PIN
+            </button>
+            <button type="button" onclick="jumpToAdminSection('secAdminGeofence', true)"
+              class="bg-red-600 hover:bg-red-500 text-white py-2 px-2 rounded-xl text-center truncate">
+              <i class="fa-solid fa-location-dot mr-1"></i>Geocerca GPS
+            </button>
+            <button type="button" onclick="jumpToAdminSection('secAdminUsersList', true)"
+              class="col-span-2 sm:col-span-1 bg-white/10 hover:bg-white/20 text-white py-2 px-2 rounded-xl text-center truncate">
+              <i class="fa-solid fa-users-gear text-sky-300 mr-1"></i>Personal
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. CIERRE DEFINITIVO DE TURNOS ABIERTOS POR OLVIDO -->
+        <div id="secAdminOpenShifts" class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2 border-amber-300 space-y-3 w-full scroll-mt-24">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-black uppercase text-slate-900">
@@ -483,7 +532,8 @@
           <div id="adminOpenShiftsList" class="space-y-2 text-xs"></div>
         </div>
 
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-4 w-full">
+        <!-- 2. CONSOLIDADO DE HORAS POR UNIDAD (CON HISTORIAL PLEGABLE POR DEFECTO EN MÓVIL) -->
+        <div id="secAdminConsolidated" class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-4 w-full scroll-mt-24">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-black uppercase text-slate-900">Consolidado de Horas por Unidad</h2>
@@ -536,7 +586,7 @@
                 <button type="button" onclick="setQuickDateFilter('ALL')" class="bg-white hover:bg-slate-200 border border-slate-300 text-slate-800 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">Todas las Fechas</button>
               </div>
               <div id="activeFilterLabel" class="text-[11px] font-bold text-slate-600 break-words">
-                Mostrando registros generales (selecciona una unidad para ver su consolidado de horas)
+                Historial oculto para agilizar navegación móvil.
               </div>
             </div>
           </div>
@@ -567,127 +617,177 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto w-full">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-100 text-slate-700 uppercase font-black">
-                <tr>
-                  <th class="p-2.5">Unidad</th>
-                  <th class="p-2.5">Fecha / Horario</th>
-                  <th class="p-2.5">Condición / Actividad</th>
-                  <th class="p-2.5">Tiempo (HH-MM-SS)</th>
-                  <th class="p-2.5 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="adminConsolidatedTableBody" class="divide-y divide-slate-200"></tbody>
-            </table>
+          <!-- CONTROL PARA DESPLEGAR / CONTRAER LISTA DE TURNOS FINALIZADOS -->
+          <div class="flex items-center justify-between gap-2 bg-slate-100 border border-slate-200 rounded-2xl px-3.5 py-2.5">
+            <span id="adminHistoryCounterBadge" class="text-xs font-extrabold text-slate-700">
+              0 turnos finalizados disponibles
+            </span>
+            <button type="button" id="btnToggleAdminHistoryTable" onclick="toggleAdminHistoryTable()"
+              class="bg-slate-900 hover:bg-slate-800 text-white font-black px-3 py-1.5 rounded-xl text-[11px] uppercase shrink-0">
+              <i class="fa-solid fa-eye mr-1"></i> Mostrar Historial
+            </button>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-          <!-- UNIDAD, ROL Y RESTABLECER PIN -->
-          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-3 w-full">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-black uppercase text-slate-900">
-                <i class="fa-solid fa-user-gear text-red-700 mr-1"></i> Unidad, Rol y Restablecer PIN
-              </h3>
-              <button type="button" onclick="clearUserForm()" class="text-[11px] font-bold text-slate-500 hover:text-red-700">
-                Limpiar formulario
+          <div id="adminHistoryTableWrapper" class="hidden space-y-2">
+            <div class="overflow-x-auto w-full border border-slate-200 rounded-2xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 uppercase font-black">
+                  <tr>
+                    <th class="p-2.5">Unidad</th>
+                    <th class="p-2.5">Fecha / Horario</th>
+                    <th class="p-2.5">Condición / Actividad</th>
+                    <th class="p-2.5">Tiempo (HH-MM-SS)</th>
+                    <th class="p-2.5 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="adminConsolidatedTableBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+            <div id="adminHistoryLoadMoreBox" class="hidden text-center pt-1">
+              <button type="button" onclick="showAllAdminHistoryRows()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-black px-4 py-2 rounded-xl text-xs uppercase">
+                Mostrar todos los registros
               </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="text" id="admUserCedula" placeholder="Cédula" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold select-text">
-              <input type="text" id="admUserPin" placeholder="Nuevo PIN (ej. 1234)" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold select-text">
-            </div>
-            <input type="text" id="admUserName" placeholder="Nombre completo" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold uppercase select-text">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="text" id="admUserRank" placeholder="Rango (ej. BOMBERO)" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold uppercase select-text">
-              <select id="admUserRole" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold">
-                <option value="DIGITADOR">DIGITADOR</option>
-                <option value="CENTRAL_EMERGENCIA">CENTRAL_EMERGENCIA</option>
-                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
-              </select>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 pt-1">
-              <label class="flex items-center gap-1.5">
-                <input type="checkbox" id="admUserActive" checked class="w-4 h-4"> Unidad Activa
-              </label>
-              <label class="flex items-center gap-1.5">
-                <input type="checkbox" id="admUserForcePin" checked class="w-4 h-4"> Exigir cambio al entrar
-              </label>
-            </div>
-            <button onclick="adminSaveUser()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-xs uppercase">
-              Guardar Cambios de Unidad / PIN / Rol
-            </button>
           </div>
+        </div>
+
+        <!-- 3. BLOQUES PLEGABLES: UNIDAD/PIN/ROL Y GEOCERCA DE ESTACIÓN -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+          <!-- UNIDAD, ROL Y RESTABLECER PIN -->
+          <details id="secAdminUserForm" open class="bg-white rounded-3xl shadow-md border border-slate-200 w-full scroll-mt-24 overflow-hidden">
+            <summary class="p-4 sm:p-5 flex items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-user-gear text-red-700"></i>
+                <h3 class="text-sm font-black uppercase text-slate-900">Unidad, Rol y Restablecer PIN</h3>
+              </div>
+              <i class="fa-solid fa-chevron-down text-slate-500 text-xs accordion-chevron transition-transform"></i>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-1 border-t border-slate-100 space-y-3">
+              <div class="flex justify-end">
+                <button type="button" onclick="clearUserForm()" class="text-[11px] font-bold text-slate-500 hover:text-red-700">
+                  Limpiar formulario
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="admUserCedula" placeholder="Cédula" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold select-text">
+                <input type="text" id="admUserPin" placeholder="Nuevo PIN (ej. 1234)" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold select-text">
+              </div>
+              <input type="text" id="admUserName" placeholder="Nombre completo" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold uppercase select-text">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" id="admUserRank" placeholder="Rango (ej. BOMBERO)" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold uppercase select-text">
+                <select id="admUserRole" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold">
+                  <option value="DIGITADOR">DIGITADOR</option>
+                  <option value="CENTRAL_EMERGENCIA">CENTRAL_EMERGENCIA</option>
+                  <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 pt-1">
+                <label class="flex items-center gap-1.5">
+                  <input type="checkbox" id="admUserActive" checked class="w-4 h-4"> Unidad Activa
+                </label>
+                <label class="flex items-center gap-1.5">
+                  <input type="checkbox" id="admUserForcePin" checked class="w-4 h-4"> Exigir cambio al entrar
+                </label>
+              </div>
+              <button onclick="adminSaveUser()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-xs uppercase">
+                Guardar Cambios de Unidad / PIN / Rol
+              </button>
+            </div>
+          </details>
 
           <!-- GEOCERCA DE ESTACIÓN -->
-          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-3 w-full">
-            <h3 class="text-sm font-black uppercase text-slate-900">
-              <i class="fa-solid fa-location-dot text-red-700 mr-1"></i> Geocerca de Estación (Solo Admon)
-            </h3>
-            <p class="text-xs text-slate-600 break-words">Coordenadas fijas: <strong>3.65855, -76.24802</strong> (Calle 4 6A-4, Santa Elena).</p>
-            <div class="flex flex-wrap items-center gap-3">
-              <label class="text-xs font-extrabold">Radio (m):</label>
-              <input type="number" id="admGeoRadius" value="80" min="30" max="500" class="w-24 border-2 border-slate-300 rounded-xl px-3 py-2 text-xs font-bold select-text">
-              <label class="flex items-center gap-1.5 text-xs font-extrabold">
-                <input type="checkbox" id="admGeoActive" checked class="w-4 h-4"> Activar Geocerca
-              </label>
-            </div>
-
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 w-full">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] font-black uppercase text-slate-700">Prueba de Distancia GPS</span>
-                <button type="button" onclick="testGeofenceDistanceNow()" id="btnTestGeoDist"
-                  class="bg-slate-900 hover:bg-slate-800 text-white font-black px-3 py-2 rounded-xl text-[11px] uppercase">
-                  <i class="fa-solid fa-satellite-dish mr-1"></i> Ejecutar Prueba GPS
-                </button>
+          <details id="secAdminGeofence" open class="bg-white rounded-3xl shadow-md border border-slate-200 w-full scroll-mt-24 overflow-hidden">
+            <summary class="p-4 sm:p-5 flex items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-location-dot text-red-700"></i>
+                <h3 class="text-sm font-black uppercase text-slate-900">Geocerca de Estación (Solo Admon)</h3>
               </div>
-              <div id="geoTestResultBox" class="text-[11px] font-bold text-slate-600 break-words">
-                Presiona "Ejecutar Prueba GPS" para medir a qué distancia estás de la estación.
+              <i class="fa-solid fa-chevron-down text-slate-500 text-xs accordion-chevron transition-transform"></i>
+            </summary>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-1 border-t border-slate-100 space-y-3">
+              <p class="text-xs text-slate-600 break-words">Coordenadas fijas: <strong>3.65855, -76.24802</strong> (Calle 4 6A-4, Santa Elena).</p>
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="text-xs font-extrabold">Radio (m):</label>
+                <input type="number" id="admGeoRadius" value="80" min="30" max="500" class="w-24 border-2 border-slate-300 rounded-xl px-3 py-2 text-xs font-bold select-text">
+                <label class="flex items-center gap-1.5 text-xs font-extrabold">
+                  <input type="checkbox" id="admGeoActive" checked class="w-4 h-4"> Activar Geocerca
+                </label>
               </div>
-            </div>
 
-            <div class="border-t border-slate-200 pt-2.5 space-y-2 w-full">
-              <label class="block text-[11px] font-black uppercase text-slate-700">
-                Excepción de Geocerca por Unidad (Quitar o Agregar)
-              </label>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <select id="admExemptUnitSelect" class="w-full sm:flex-1 border-2 border-slate-300 rounded-xl px-2.5 py-2.5 text-xs font-bold"></select>
-                <button type="button" onclick="toggleUnitGeofenceExemption()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3 py-2.5 rounded-xl text-xs uppercase shrink-0">
-                  Agregar / Quitar
-                </button>
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] font-black uppercase text-slate-700">Prueba de Distancia GPS</span>
+                  <button type="button" onclick="testGeofenceDistanceNow()" id="btnTestGeoDist"
+                    class="bg-slate-900 hover:bg-slate-800 text-white font-black px-3 py-2 rounded-xl text-[11px] uppercase">
+                    <i class="fa-solid fa-satellite-dish mr-1"></i> Ejecutar Prueba GPS
+                  </button>
+                </div>
+                <div id="geoTestResultBox" class="text-[11px] font-bold text-slate-600 break-words">
+                  Presiona "Ejecutar Prueba GPS" para medir a qué distancia estás de la estación.
+                </div>
               </div>
-              <div id="exemptUnitsChips" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
-            </div>
 
-            <button onclick="adminSaveGeofence()" class="w-full bg-red-700 hover:bg-red-800 text-white font-black py-3 rounded-xl text-xs uppercase">
-              Guardar Configuración GPS en Servidor
-            </button>
-          </div>
+              <div class="border-t border-slate-200 pt-2.5 space-y-2 w-full">
+                <label class="block text-[11px] font-black uppercase text-slate-700">
+                  Excepción de Geocerca por Unidad (Quitar o Agregar)
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <select id="admExemptUnitSelect" class="w-full sm:flex-1 border-2 border-slate-300 rounded-xl px-2.5 py-2.5 text-xs font-bold"></select>
+                  <button type="button" onclick="toggleUnitGeofenceExemption()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3 py-2.5 rounded-xl text-xs uppercase shrink-0">
+                    Agregar / Quitar
+                  </button>
+                </div>
+                <div id="exemptUnitsChips" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
+              </div>
+
+              <button onclick="adminSaveGeofence()" class="w-full bg-red-700 hover:bg-red-800 text-white font-black py-3 rounded-xl text-xs uppercase">
+                Guardar Configuración GPS en Servidor
+              </button>
+            </div>
+          </details>
         </div>
 
-        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-3 w-full">
-          <h3 class="text-sm font-black uppercase text-slate-900">
-            <i class="fa-solid fa-users-gear text-red-700 mr-1"></i> Personal Registrado (Editar Rol / Restablecer PIN)
-          </h3>
-          <div class="overflow-x-auto w-full">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-100 text-slate-700 uppercase font-black">
-                <tr>
-                  <th class="p-2.5">Cédula / Nombre</th>
-                  <th class="p-2.5">Rango</th>
-                  <th class="p-2.5">Rol</th>
-                  <th class="p-2.5">Estado</th>
-                  <th class="p-2.5 text-right">Acción</th>
-                </tr>
-              </thead>
-              <tbody id="adminUsersTableBody" class="divide-y divide-slate-200"></tbody>
-            </table>
+        <!-- 4. PERSONAL REGISTRADO (PLEGABLE Y CON BUSCADOR RÁPIDO) -->
+        <details id="secAdminUsersList" class="bg-white rounded-3xl shadow-md border border-slate-200 w-full scroll-mt-24 overflow-hidden">
+          <summary class="p-4 sm:p-5 flex items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-users-gear text-red-700"></i>
+              <h3 class="text-sm font-black uppercase text-slate-900">
+                Personal Registrado (<span id="adminUsersTotalCount">0</span> unidades)
+              </h3>
+            </div>
+            <i class="fa-solid fa-chevron-down text-slate-500 text-xs accordion-chevron transition-transform"></i>
+          </summary>
+          <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-slate-100 space-y-3">
+            <input type="text" id="adminUsersFilterInput" oninput="renderAdminUsersTable()"
+              placeholder="Filtrar personal por nombre, cédula o rol..."
+              class="w-full border-2 border-slate-300 focus:border-red-700 rounded-xl px-3 py-2 text-xs font-bold outline-none select-text">
+            <div class="overflow-x-auto w-full">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 uppercase font-black">
+                  <tr>
+                    <th class="p-2.5">Cédula / Nombre</th>
+                    <th class="p-2.5">Rango</th>
+                    <th class="p-2.5">Rol</th>
+                    <th class="p-2.5">Estado</th>
+                    <th class="p-2.5 text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTableBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </details>
 
       </section>
     </main>
+
+    <!-- PIE DE PÁGINA CON VERSIÓN DE APP Y SERVIDOR -->
+    <footer class="max-w-5xl mx-auto px-4 mt-8 text-center text-[11px] font-bold text-slate-500">
+      Cuerpo de Bomberos Voluntarios Santa Elena • Versión App <span class="app-version-badge font-black text-slate-700">v3.7</span>
+      <span id="footerServerApiVersion" class="text-slate-400"></span>
+    </footer>
   </div>
 
   <!-- MODAL EDICIÓN DE HORAS CON AUDITORÍA -->
@@ -716,6 +816,7 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v3.7';
     const EXTERNAL_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxLQvXeiYO3KmDhqx1Q25qZNStOVQ_J87v16Rqexa7_4vIIvJLlG3vWzjIhXk-4drO7BQ/exec';
     const FIXED_STATION_LAT = 3.65855;
     const FIXED_STATION_LNG = -76.24802;
@@ -732,6 +833,8 @@
 
     let adminQueryShifts = [];
     let selectedUnitCedula = '';
+    let adminHistoryExpanded = false;
+    let adminHistoryShowAll = false;
     let exemptUnitsDraft = [];
     let exemptInitialized = false;
     let isSyncingNow = false;
@@ -751,6 +854,32 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
       });
+    }
+
+    function applyVersionBadges() {
+      document.querySelectorAll('.app-version-badge').forEach(el => {
+        el.textContent = APP_VERSION;
+      });
+    }
+
+    function jumpToAdminSection(sectionId, shouldOpen = false) {
+      const el = document.getElementById(sectionId);
+      if (!el) return;
+      if (shouldOpen && el.tagName === 'DETAILS') {
+        el.open = true;
+      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleAdminHistoryTable() {
+      adminHistoryExpanded = !adminHistoryExpanded;
+      if (!adminHistoryExpanded) adminHistoryShowAll = false;
+      renderAdminConsolidated();
+    }
+
+    function showAllAdminHistoryRows() {
+      adminHistoryShowAll = true;
+      renderAdminConsolidated();
     }
 
     function needsPinChange(userObj) {
@@ -1102,6 +1231,7 @@
     function enterApplication() {
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
+      applyVersionBadges();
       initSirenAudioElement();
       requestScreenWakeLock();
       requestNotificationPermissionIfNeeded();
@@ -1118,6 +1248,7 @@
         openOwnPinModal();
       }
 
+      pollEmergencyFast();
       syncWithServer(true);
     }
 
@@ -1125,6 +1256,8 @@
       currentSession = null;
       pinPromptShownThisSession = false;
       adminQueryShifts = [];
+      adminHistoryExpanded = false;
+      adminHistoryShowAll = false;
       localStorage.removeItem(STORAGE_KEY_SESSION);
       stopLocalSirenSound();
       closeCentralForceCloseModal();
@@ -1304,9 +1437,17 @@
       try {
         const res = await fetch(EXTERNAL_GAS_API_URL + '?t=' + Date.now());
         const data = await res.json();
-        if (data && data.ok && data.emergency) {
-          appState.emergency = data.emergency;
-          updateEmergencyUI();
+        if (data && data.ok) {
+          if (data.service) {
+            const footerSrv = document.getElementById('footerServerApiVersion');
+            const adminSrv = document.getElementById('adminVersionStatusLabel');
+            if (footerSrv) footerSrv.textContent = ` • Backend: ${data.service}`;
+            if (adminSrv) adminSrv.textContent = `App ${APP_VERSION} • ${data.service}`;
+          }
+          if (data.emergency) {
+            appState.emergency = data.emergency;
+            updateEmergencyUI();
+          }
         }
       } catch (e) {}
     }
@@ -1746,12 +1887,26 @@
 
     function renderAdminUsersTable() {
       const tbody = document.getElementById('adminUsersTableBody');
+      const totalBadge = document.getElementById('adminUsersTotalCount');
+      const filterInput = document.getElementById('adminUsersFilterInput');
       if (!tbody) return;
-      if (!appState.personal.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-slate-500">Sin unidades registradas.</td></tr>';
+
+      if (totalBadge) totalBadge.textContent = String(appState.personal.length);
+
+      const q = String(filterInput?.value || '').trim().toLowerCase();
+      const filteredUsers = q
+        ? appState.personal.filter(p =>
+            String(p.nombre || '').toLowerCase().includes(q) ||
+            String(p.cedula || '').includes(q) ||
+            String(p.rol || '').toLowerCase().includes(q)
+          )
+        : appState.personal;
+
+      if (!filteredUsers.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-slate-500">Sin unidades coincidentes.</td></tr>';
         return;
       }
-      tbody.innerHTML = appState.personal.map(p => `
+      tbody.innerHTML = filteredUsers.map(p => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5">
             <div class="font-black text-slate-900">${p.nombre}</div>
@@ -1772,6 +1927,9 @@
     function loadUserIntoForm(cedula) {
       const p = appState.personal.find(x => x.cedula === cedula);
       if (!p) return;
+      const detailsEl = document.getElementById('secAdminUserForm');
+      if (detailsEl) detailsEl.open = true;
+
       document.getElementById('admUserCedula').value = p.cedula;
       document.getElementById('admUserName').value = p.nombre;
       document.getElementById('admUserRank').value = p.rango || '';
@@ -1779,7 +1937,7 @@
       document.getElementById('admUserRole').value = roleVal === 'CENTRAL' ? 'CENTRAL_EMERGENCIA' : roleVal;
       document.getElementById('admUserActive').checked = Boolean(p.activo);
       document.getElementById('admUserPin').value = '';
-      document.getElementById('admUserCedula').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('secAdminUserForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function clearUserForm() {
@@ -1810,6 +1968,7 @@
         return;
       }
 
+      adminHistoryExpanded = true;
       if (filterLabel) filterLabel.textContent = 'Consultando histórico completo en base de datos...';
       try {
         const res = await callServerApi({
@@ -1828,7 +1987,9 @@
     }
 
     function onAdminFilterChanged() {
+      adminHistoryShowAll = false;
       if (hasActiveAdminQueryFilter()) {
+        adminHistoryExpanded = true;
         fetchAdminQueriedShifts();
       } else {
         adminQueryShifts = [];
@@ -1878,6 +2039,8 @@
 
     function selectUnitForConsolidated(cedula) {
       selectedUnitCedula = cedula;
+      adminHistoryExpanded = true;
+      adminHistoryShowAll = false;
       const person = appState.personal.find(p => p.cedula === cedula) ||
                      appState.turnos.find(t => t.cedula === cedula);
       if (person) document.getElementById('unitSearchInput').value = `${person.nombre} (${person.cedula})`;
@@ -1889,6 +2052,7 @@
     function clearSelectedUnit() {
       selectedUnitCedula = '';
       adminQueryShifts = [];
+      adminHistoryShowAll = false;
       document.getElementById('unitSearchInput').value = '';
       document.getElementById('unitSuggestionsBox').classList.add('hidden');
       document.getElementById('btnClearUnitSearch').classList.add('hidden');
@@ -1942,6 +2106,10 @@
       const filtered = getFilteredAdminShifts();
       const summaryCard = document.getElementById('individualUnitSummaryCard');
       const filterLabel = document.getElementById('activeFilterLabel');
+      const counterBadge = document.getElementById('adminHistoryCounterBadge');
+      const toggleBtn = document.getElementById('btnToggleAdminHistoryTable');
+      const tableWrapper = document.getElementById('adminHistoryTableWrapper');
+      const loadMoreBox = document.getElementById('adminHistoryLoadMoreBox');
 
       if (selectedUnitCedula) {
         const person = appState.personal.find(p => p.cedula === selectedUnitCedula) ||
@@ -1961,19 +2129,49 @@
         document.getElementById('summaryUnitCmdHms').textContent = formatSecondsHMS(cmdSecs);
 
         summaryCard.classList.remove('hidden');
-        filterLabel.textContent = `Mostrando ${filtered.length} turno(s) de ${person.nombre}`;
+        filterLabel.textContent = `Consolidado de ${person.nombre}: ${filtered.length} turno(s).`;
       } else {
         summaryCard.classList.add('hidden');
-        filterLabel.textContent = `Mostrando ${filtered.length} registro(s). Selecciona una unidad para ver su consolidado completo.`;
+        filterLabel.textContent = adminHistoryExpanded
+          ? `Mostrando ${filtered.length} registro(s) finalizados.`
+          : 'Historial oculto para agilizar navegación móvil (pulsa "Mostrar Historial" o busca una unidad).';
       }
+
+      if (counterBadge) {
+        counterBadge.textContent = `${filtered.length} turno(s) finalizado(s)`;
+      }
+      if (toggleBtn) {
+        toggleBtn.innerHTML = adminHistoryExpanded
+          ? '<i class="fa-solid fa-eye-slash mr-1"></i> Ocultar Historial'
+          : '<i class="fa-solid fa-eye mr-1"></i> Mostrar Historial';
+      }
+      if (!tableWrapper) return;
+
+      if (!adminHistoryExpanded) {
+        tableWrapper.classList.add('hidden');
+        return;
+      }
+      tableWrapper.classList.remove('hidden');
 
       const tbody = document.getElementById('adminConsolidatedTableBody');
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No hay registros para los filtros seleccionados.</td></tr>';
+        if (loadMoreBox) loadMoreBox.classList.add('hidden');
         return;
       }
 
-      tbody.innerHTML = filtered.map(t => `
+      const maxPreview = 12;
+      const visibleRows = adminHistoryShowAll ? filtered : filtered.slice(0, maxPreview);
+      if (loadMoreBox) {
+        if (!adminHistoryShowAll && filtered.length > maxPreview) {
+          loadMoreBox.classList.remove('hidden');
+          loadMoreBox.querySelector('button').textContent = `Mostrar todos los registros (${filtered.length})`;
+        } else {
+          loadMoreBox.classList.add('hidden');
+        }
+      }
+
+      tbody.innerHTML = visibleRows.map(t => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5">
             <div class="font-black text-slate-900">${t.nombre}</div>
@@ -2354,6 +2552,7 @@
     }, 30000);
 
     window.onload = function () {
+      applyVersionBadges();
       initSirenAudioElement();
       const saved = localStorage.getItem(STORAGE_KEY_SESSION);
       if (saved) {
