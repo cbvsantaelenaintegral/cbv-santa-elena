@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cbv-santa-elena-pwa-v17';
+const CACHE_NAME = 'cbv-santa-elena-pwa-v3.9';
 const ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((networkRes) => {
         if (networkRes && networkRes.status === 200 && url.origin === self.location.origin) {
           const copy = networkRes.clone();
