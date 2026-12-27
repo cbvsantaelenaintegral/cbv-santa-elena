@@ -1518,4 +1518,1285 @@
         }
       } catch (e) {} finally {
         isSyncingNow = false;
-        if (icon) icon.
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    async function pollEmergencyFast() {
+      if (!currentSession || isSyncingNow) return;
+      try {
+        const res = await fetch(EXTERNAL_GAS_API_URL + '?t=' + Date.now());
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.service) {
+            const footerSrv = document.getElementById('footerServerApiVersion');
+            const adminSrv = document.getElementById('adminVersionStatusLabel');
+            if (footerSrv) footerSrv.textContent = ` • Backend: ${data.service}`;
+            if (adminSrv) adminSrv.textContent = `App ${APP_VERSION} • ${data.service}`;
+          }
+          if (data.emergency) {
+            appState.emergency = data.emergency;
+            updateEmergencyUI();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function switchTab(tabId) {
+      const rol = String(currentSession?.user?.rol || 'DIGITADOR').toUpperCase();
+      if (isCentralUser(rol)) tabId = 'TAB_CENTRAL';
+      else if (tabId === 'TAB_CENTRAL') tabId = 'TAB_TURNO';
+      if (tabId === 'TAB_ADMIN' && rol !== 'ADMINISTRADOR') tabId = 'TAB_TURNO';
+
+      ['TAB_TURNO', 'TAB_MIS_HORAS', 'TAB_CENTRAL', 'TAB_ADMIN'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+
+      const map = {
+        TAB_TURNO: 'btnTabTurno',
+        TAB_MIS_HORAS: 'btnTabMisHoras',
+        TAB_ADMIN: 'btnTabAdmin'
+      };
+      Object.values(map).forEach(btnId => {
+        const b = document.getElementById(btnId);
+        if (!b) return;
+        b.classList.remove('bg-white', 'text-red-800');
+        b.classList.add('bg-red-950/50', 'text-white');
+      });
+      if (map[tabId]) {
+        const activeBtn = document.getElementById(map[tabId]);
+        activeBtn.classList.remove('bg-red-950/50', 'text-white');
+        activeBtn.classList.add('bg-white', 'text-red-800');
+      }
+    }
+
+    function formatSecondsHMS(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      return [hrs, mins, secs].map(n => n < 10 ? '0' + n : String(n)).join('-');
+    }
+
+    function getFreshGPS() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Tu dispositivo no soporta geolocalización.'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          }),
+          err => reject(new Error('Activa la Ubicación Precisa (GPS) en tu dispositivo.')),
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+        );
+      });
+    }
+
+    async function startNewShift() {
+      preUnlockAudioEngine();
+      const btn = document.getElementById('btnStartShift');
+      const unitExempt = Array.isArray(appState.geofence.exemptCedulas) &&
+                       appState.geofence.exemptCedulas.includes(String(currentSession.user.cedula).trim());
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Activando turno...';
+
+      try {
+        let gps = { lat: '', lng: '', accuracy: 0 };
+        if (appState.geofence.active && !unitExempt) {
+          gps = await getFreshGPS();
+        } else if (navigator.geolocation) {
+          try { gps = await getFreshGPS(); } catch (e) {}
+        }
+
+        const res = await callServerApi({
+          action: 'START_SHIFT',
+          token: currentSession.token,
+          nombre: currentSession.user.nombre,
+          rango: currentSession.user.rango,
+          condicion: document.getElementById('shiftCondition').value,
+          actividad: document.getElementById('shiftActivity').value,
+          lat: gps.lat,
+          lng: gps.lng,
+          accuracy: gps.accuracy
+        });
+
+        if (!res.ok) {
+          alert(res.error);
+          return;
+        }
+        await syncWithServer(true);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-clock"></i> <span>Activar turno</span>';
+      }
+    }
+
+    async function endCurrentShift() {
+      const myActive = appState.turnos.find(t => t.cedula === currentSession.user.cedula && t.estado === 'ACTIVO');
+      if (!myActive) return;
+      if (!confirm('¿Deseas finalizar tu turno actual y registrar tus horas?')) return;
+
+      const res = await callServerApi({
+        action: 'END_SHIFT',
+        token: currentSession.token,
+        id: myActive.id
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      await syncWithServer(true);
+    }
+
+    // === BLOQUEO ESTRICTO DE CENTRAL SIN COMANDANTE DE GUARDIA ACTIVO ===
+    function applyCentralCommanderGateUI() {
+      if (!isCentralUser(currentSession?.user?.rol)) return;
+      const activeCommander = getActiveGuardCommander();
+      const hasCmd = Boolean(activeCommander);
+
+      const lockBanner = document.getElementById('centralCommanderLockBanner');
+      const lockDetail = document.getElementById('centralCommanderLockDetail');
+      const btnActivate = document.getElementById('btnActivateSiren');
+      const btnDeactLarge = document.getElementById('btnDeactivateSirenLarge');
+      const btnShareWa = document.getElementById('btnShareEmergencyWhatsApp');
+      const btnRegEmerg = document.getElementById('btnCentralRegisterEmergencyUnit');
+      const emergLoc = document.getElementById('emergLocation');
+      const emergNote = document.getElementById('centralEmergNote');
+      const emergSearch = document.getElementById('centralEmergUnitSearch');
+      const emergSelect = document.getElementById('centralEmergUnitSelect');
+
+      if (lockBanner) {
+        lockBanner.classList.toggle('hidden', hasCmd);
+        if (!hasCmd && lockDetail) {
+          lockDetail.textContent =
+            'Acción bloqueada: No hay un Comandante de Guardia activo. Debe registrarse al menos un Comandante de Guardia en turno antes de despachar emergencias o gestionar unidades.';
+        }
+      }
+
+      const controls = [btnActivate, btnDeactLarge, btnShareWa, btnRegEmerg, emergLoc, emergNote, emergSearch, emergSelect];
+      controls.forEach(el => {
+        if (!el) return;
+        el.disabled = !hasCmd;
+        if (!hasCmd) {
+          el.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          el.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      });
+
+      document.querySelectorAll('.emerg-card-btn').forEach(btn => {
+        btn.disabled = !hasCmd;
+        btn.classList.toggle('opacity-50', !hasCmd);
+        btn.classList.toggle('cursor-not-allowed', !hasCmd);
+      });
+    }
+
+    // === INGRESO DE UNIDAD POR EMERGENCIA DESDE CENTRAL (CON BUSCADOR POR PALABRA CLAVE) ===
+    function renderCentralEmergencyUnitDropdown() {
+      const sel = document.getElementById('centralEmergUnitSelect');
+      const searchInput = document.getElementById('centralEmergUnitSearch');
+      if (!sel) return;
+      const prevVal = sel.value;
+      const q = String(searchInput?.value || '').trim().toLowerCase();
+
+      const activeRoster = appState.personal
+        .filter(p => p.activo !== false)
+        .filter(p => {
+          if (!q) return true;
+          return (
+            String(p.nombre || '').toLowerCase().includes(q) ||
+            String(p.rango || '').toLowerCase().includes(q) ||
+            String(p.cedula || '').toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+
+      sel.innerHTML = '<option value="">Selecciona una unidad bomberil...</option>' +
+        activeRoster.map(p => {
+          const isBusy = appState.turnos.some(t => String(t.estado || '').toUpperCase() === 'ACTIVO' && String(t.cedula).trim() === String(p.cedula).trim());
+          return `<option value="${p.cedula}">${p.nombre} — ${p.rango || 'UNIDAD'} (CC: ${p.cedula})${isBusy ? ' [YA ACTIVO]' : ''}</option>`;
+        }).join('');
+
+      if (prevVal && activeRoster.some(p => String(p.cedula) === String(prevVal))) {
+        sel.value = prevVal;
+      } else if (activeRoster.length === 1 && q) {
+        sel.value = activeRoster[0].cedula;
+      }
+    }
+
+    async function registerUnitByEmergencyFromCentral() {
+      if (!isCentralUser(currentSession?.user?.rol)) {
+        alert('Solo el perfil CENTRAL DE EMERGENCIA puede registrar ingresos por emergencia.');
+        return;
+      }
+      if (!getActiveGuardCommander()) {
+        alert('Acción bloqueada: No hay un Comandante de Guardia activo en el sistema.');
+        return;
+      }
+
+      const sel = document.getElementById('centralEmergUnitSelect');
+      const targetCedula = String(sel?.value || '').trim();
+      const condicion = document.getElementById('centralEmergCondition').value;
+      const actividad = document.getElementById('centralEmergActivity').value;
+      const note = document.getElementById('centralEmergNote').value.trim();
+      const btn = document.getElementById('btnCentralRegisterEmergencyUnit');
+
+      if (!targetCedula) {
+        alert('Busca y selecciona primero una unidad bomberil.');
+        return;
+      }
+
+      const person = appState.personal.find(p => String(p.cedula).trim() === targetCedula);
+      const unitLabel = person ? `${person.nombre} (CC: ${targetCedula})` : `CC ${targetCedula}`;
+      if (!confirm(`¿Registrar ingreso por emergencia para ${unitLabel} con condición ${condicion}?`)) return;
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando ingreso...';
+
+      try {
+        const res = await callServerApi({
+          action: 'CENTRAL_START_EMERGENCY_SHIFT',
+          token: currentSession.token,
+          targetCedula: targetCedula,
+          condicion: condicion,
+          actividad: actividad,
+          note: note
+        });
+        if (!res.ok) {
+          alert(res.error || 'No se pudo registrar el ingreso por emergencia.');
+          return;
+        }
+        document.getElementById('centralEmergNote').value = '';
+        await syncWithServer(true);
+        alert(`Ingreso por emergencia registrado para ${unitLabel}.`);
+      } catch (err) {
+        alert('Error de conexión: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-bolt"></i> <span>Registrar Ingreso de Unidad por Emergencia</span>';
+        applyCentralCommanderGateUI();
+      }
+    }
+
+    // === GESTIÓN Y DESACTIVACIÓN MANUAL DESDE CENTRAL DE EMERGENCIA ===
+    function getActiveGuardCommander() {
+      return appState.turnos.find(t =>
+        String(t.estado || '').toUpperCase().trim() === 'ACTIVO' &&
+        String(t.condicion || '').toUpperCase().trim() === 'COMANDANTE DE GUARDIA'
+      ) || null;
+    }
+
+    function renderCentralActiveUnits() {
+      const listEl = document.getElementById('centralActiveUnitsList');
+      const badgeEl = document.getElementById('centralActiveUnitsBadge');
+      const cmdStatusEl = document.getElementById('centralCommanderStatusText');
+      if (!listEl || !badgeEl || !cmdStatusEl) return;
+
+      const activeShifts = appState.turnos.filter(t => String(t.estado || '').toUpperCase().trim() === 'ACTIVO');
+      const activeCommander = getActiveGuardCommander();
+
+      badgeEl.textContent = `${activeShifts.length} ${activeShifts.length === 1 ? 'Unidad' : 'Unidades'}`;
+
+      if (activeCommander) {
+        cmdStatusEl.className = 'text-xs font-bold text-emerald-700';
+        cmdStatusEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Comandante de Guardia activo: ${activeCommander.nombre} (CC: ${activeCommander.cedula})`;
+      } else {
+        cmdStatusEl.className = 'text-xs font-bold text-red-700';
+        cmdStatusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Sin Comandante de Guardia activo — Consola y desactivación bloqueadas`;
+      }
+
+      if (activeShifts.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 italic">No hay unidades activas en servicio en este momento.</div>';
+        return;
+      }
+
+      listEl.innerHTML = activeShifts.map(t => {
+        const startDate = new Date(t.inicio);
+        const startLabel = isNaN(startDate.getTime()) ? t.inicio : startDate.toLocaleString('es-CO');
+        const elapsedSec = isNaN(startDate.getTime()) ? 0 : Math.max(0, Math.floor((Date.now() - startDate.getTime()) / 1000));
+        const isCmd = String(t.condicion || '').toUpperCase().trim() === 'COMANDANTE DE GUARDIA';
+        const canDisable = Boolean(activeCommander);
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl border ${isCmd ? 'bg-amber-50/80 border-amber-300' : 'bg-slate-50 border-slate-200'}">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-black text-slate-900 break-words">${t.nombre}</span>
+                <span class="text-[11px] font-bold text-slate-500">(CC: ${t.cedula})</span>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${isCmd ? 'bg-amber-400 text-slate-950' : 'bg-emerald-600 text-white'}">
+                  ${t.condicion}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-600 break-words">
+                Personal: <strong>${t.rango || 'UNIDAD'}</strong> • Estado/Actividad: <strong>${t.actividad || 'EN SERVICIO'}</strong>
+              </div>
+              <div class="text-[11px] text-slate-500">
+                Inicio: <strong>${startLabel}</strong> • Tiempo en servicio: <span class="font-mono font-black text-slate-800">${formatSecondsHMS(elapsedSec)}</span>
+              </div>
+            </div>
+
+            <button type="button"
+              onclick="${canDisable ? `openCentralForceCloseModal('${t.id}')` : `alert('No se puede desactivar la unidad: no hay un Comandante de Guardia activo en el sistema.')`}"
+              class="${canDisable ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'} font-black px-3.5 py-2 rounded-xl text-xs uppercase shrink-0 shadow-sm">
+              <i class="fa-solid fa-user-slash mr-1"></i> Desactivar
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCentralForceCloseModal(shiftId) {
+      const activeCommander = getActiveGuardCommander();
+      if (!activeCommander) {
+        alert('Acción bloqueada: Actualmente no existe un Comandante de Guardia activo.');
+        return;
+      }
+      const targetShift = appState.turnos.find(t => String(t.id) === String(shiftId) && String(t.estado).toUpperCase() === 'ACTIVO');
+      if (!targetShift) {
+        alert('El turno seleccionado ya no está activo.');
+        return;
+      }
+
+      document.getElementById('forceCloseShiftId').value = targetShift.id;
+      document.getElementById('forceCloseCommanderCedula').value = '';
+      document.getElementById('forceCloseReason').value = '';
+      document.getElementById('forceCloseErrorMsg').classList.add('hidden');
+      document.getElementById('forceCloseTargetSummary').innerHTML = `
+        <div><strong>Unidad a desactivar:</strong> ${targetShift.nombre} (CC: ${targetShift.cedula})</div>
+        <div><strong>Personal / Condición:</strong> ${targetShift.rango || '-'} • ${targetShift.condicion}</div>
+        <div><strong>Actividad:</strong> ${targetShift.actividad || '-'}</div>
+        <div><strong>Inicio de turno:</strong> ${new Date(targetShift.inicio).toLocaleString('es-CO')}</div>
+      `;
+      document.getElementById('centralForceCloseModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('forceCloseCommanderCedula').focus(), 80);
+    }
+
+    function closeCentralForceCloseModal() {
+      document.getElementById('centralForceCloseModal').classList.add('hidden');
+      document.getElementById('forceCloseErrorMsg').classList.add('hidden');
+    }
+
+    async function submitCentralForceClose() {
+      const shiftId = document.getElementById('forceCloseShiftId').value.trim();
+      const commanderCedula = document.getElementById('forceCloseCommanderCedula').value.trim();
+      const reason = document.getElementById('forceCloseReason').value.trim();
+      const errBox = document.getElementById('forceCloseErrorMsg');
+      const btn = document.getElementById('btnConfirmCentralForceClose');
+      const activeCommander = getActiveGuardCommander();
+
+      errBox.classList.add('hidden');
+
+      if (!activeCommander) {
+        errBox.textContent = 'No hay un Comandante de Guardia activo en el sistema.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!commanderCedula) {
+        errBox.textContent = 'Debes ingresar la cédula del Comandante de Guardia activo.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (commanderCedula !== String(activeCommander.cedula).trim()) {
+        errBox.textContent = 'La cédula ingresada no coincide con el Comandante de Guardia activo.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!reason) {
+        errBox.textContent = 'Debes indicar el motivo/observación del cierre de turno.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Procesando...';
+
+      try {
+        const res = await callServerApi({
+          action: 'END_SHIFT',
+          token: currentSession.token,
+          id: shiftId,
+          forceCloseByCentral: true,
+          commanderCedula: commanderCedula,
+          reason: reason
+        });
+        if (!res.ok) {
+          errBox.textContent = res.error || 'No fue posible desactivar el turno.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        closeCentralForceCloseModal();
+        await syncWithServer(true);
+        alert('Turno desactivado y registrado en auditoría.');
+      } catch (err) {
+        errBox.textContent = 'Error de conexión: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar Baja';
+      }
+    }
+
+    function renderAdminOpenShifts() {
+      const listEl = document.getElementById('adminOpenShiftsList');
+      const countEl = document.getElementById('adminOpenShiftsCount');
+      if (!listEl || !countEl) return;
+
+      const openShifts = appState.turnos.filter(t => String(t.estado || '').toUpperCase() === 'ACTIVO');
+      countEl.textContent = `${openShifts.length} ${openShifts.length === 1 ? 'Activo' : 'Activos'}`;
+
+      if (openShifts.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 italic">No hay turnos abiertos pendientes por cerrar.</div>';
+        return;
+      }
+
+      listEl.innerHTML = openShifts.map(t => {
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - new Date(t.inicio).getTime()) / 1000));
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50/70 border border-amber-300">
+            <div class="min-w-0">
+              <div class="font-black text-slate-900 truncate">${t.nombre} <span class="text-slate-500 font-bold">(CC: ${t.cedula})</span></div>
+              <div class="text-[11px] text-slate-600">
+                ${t.rango || '-'} • ${t.condicion} • Inicio: ${new Date(t.inicio).toLocaleString('es-CO')} • Transcurrido: <strong class="font-mono">${formatSecondsHMS(elapsedSec)}</strong>
+              </div>
+            </div>
+            <button type="button" onclick="adminForceCloseShift('${t.id}', '${String(t.nombre || '').replace(/'/g, "\\'")}')"
+              class="bg-red-700 hover:bg-red-800 text-white font-black px-3.5 py-2 rounded-xl text-xs uppercase shrink-0 shadow">
+              <i class="fa-solid fa-square-check mr-1"></i> Cierre Definitivo
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function adminForceCloseShift(shiftId, unitName) {
+      if (String(currentSession?.user?.rol || '').toUpperCase() !== 'ADMINISTRADOR') {
+        alert('Solo el ADMINISTRADOR puede ejecutar cierres definitivos.');
+        return;
+      }
+      if (!confirm(`¿Dar cierre definitivo por olvido al turno activo de ${unitName}?`)) return;
+
+      const res = await callServerApi({
+        action: 'END_SHIFT',
+        token: currentSession.token,
+        id: shiftId,
+        forceCloseByAdmin: true,
+        reason: 'CIERRE DEFINITIVO POR OLVIDO (ADMINISTRADOR)'
+      });
+      if (!res.ok) {
+        alert(res.error || 'No se pudo cerrar el turno.');
+        return;
+      }
+      await syncWithServer(true);
+    }
+
+    function renderTurnoView() {
+      const activeShifts = appState.turnos.filter(t => t.estado === 'ACTIVO');
+      const myActive = activeShifts.find(t => t.cedula === currentSession.user.cedula);
+
+      if (myActive) {
+        document.getElementById('activeShiftCard').classList.remove('hidden');
+        document.getElementById('startShiftForm').classList.add('hidden');
+        document.getElementById('activeShiftDetails').textContent =
+          `${myActive.condicion} • ${myActive.actividad} (Inicio: ${new Date(myActive.inicio).toLocaleTimeString('es-CO')})`;
+      } else {
+        document.getElementById('activeShiftCard').classList.add('hidden');
+        document.getElementById('startShiftForm').classList.remove('hidden');
+      }
+
+      const listEl = document.getElementById('activePersonnelList');
+      if (activeShifts.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 italic">No hay unidades con turno activo en este momento.</div>';
+        return;
+      }
+
+      listEl.innerHTML = activeShifts.map(t => `
+        <div class="flex items-center justify-between p-3 rounded-2xl border ${t.condicion === 'COMANDANTE DE GUARDIA' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'}">
+          <div>
+            <div class="font-black text-slate-900">${t.nombre}</div>
+            <div class="text-[11px] text-slate-600">${t.rango} • ${t.actividad}${t.observacionAdmin ? ' • ' + t.observacionAdmin : ''}</div>
+          </div>
+          <span class="text-[10px] font-black px-2.5 py-1 rounded-full ${t.condicion === 'COMANDANTE DE GUARDIA' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-600 text-white'}">
+            ${t.condicion}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderMyHoursView() {
+      const mine = appState.turnos
+        .filter(t => t.cedula === currentSession.user.cedula && t.estado === 'FINALIZADO')
+        .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
+
+      const totalSecs = mine.reduce((acc, t) => acc + (Number(t.segundos) || 0), 0);
+      document.getElementById('myTotalHoursBadge').textContent = formatSecondsHMS(totalSecs);
+
+      const tbody = document.getElementById('myHoursTableBody');
+      if (mine.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-500">Aún no tienes turnos finalizados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = mine.map(t => `
+        <tr>
+          <td class="p-2.5 font-semibold">${new Date(t.inicio).toLocaleDateString('es-CO')}</td>
+          <td class="p-2.5">
+            <div class="font-bold">${t.condicion}</div>
+            <div class="text-[11px] text-slate-500">${t.actividad}</div>
+          </td>
+          <td class="p-2.5 font-mono font-black text-slate-900">${formatSecondsHMS(t.segundos)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderExemptUnitsManager() {
+      const sel = document.getElementById('admExemptUnitSelect');
+      const mapUnits = new Map();
+      appState.personal.forEach(p => mapUnits.set(String(p.cedula).trim(), { cedula: String(p.cedula).trim(), nombre: p.nombre }));
+      exemptUnitsDraft.forEach(ced => {
+        const c = String(ced).trim();
+        if (!mapUnits.has(c)) mapUnits.set(c, { cedula: c, nombre: 'UNIDAD ' + c });
+      });
+
+      sel.innerHTML = Array.from(mapUnits.values()).map(u =>
+        `<option value="${u.cedula}">${u.nombre} (${u.cedula})</option>`
+      ).join('');
+
+      const chipsEl = document.getElementById('exemptUnitsChips');
+      if (exemptUnitsDraft.length === 0) {
+        chipsEl.innerHTML = '<span class="text-[11px] text-slate-500">Ninguna unidad exenta; todas sujetas a la geocerca.</span>';
+        return;
+      }
+
+      chipsEl.innerHTML = exemptUnitsDraft.map(ced => {
+        const cleanCed = String(ced).trim();
+        const person = appState.personal.find(p => String(p.cedula).trim() === cleanCed);
+        const label = person ? `${person.nombre} (${cleanCed})` : cleanCed;
+        return `
+          <span class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full max-w-full">
+            <span class="truncate">Sin GPS: ${label}</span>
+            <button type="button" onclick="removeExemptUnit('${cleanCed}')" title="Quitar permiso" class="bg-red-700 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black shrink-0">×</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function toggleUnitGeofenceExemption() {
+      const ced = String(document.getElementById('admExemptUnitSelect').value || '').trim();
+      if (!ced) return;
+      if (exemptUnitsDraft.includes(ced)) {
+        exemptUnitsDraft = exemptUnitsDraft.filter(x => String(x).trim() !== ced);
+      } else {
+        exemptUnitsDraft.push(ced);
+      }
+      renderExemptUnitsManager();
+    }
+
+    function removeExemptUnit(ced) {
+      const target = String(ced).trim();
+      exemptUnitsDraft = exemptUnitsDraft.filter(x => String(x).trim() !== target);
+      renderExemptUnitsManager();
+    }
+
+    function renderAdminUsersTable() {
+      const tbody = document.getElementById('adminUsersTableBody');
+      const totalBadge = document.getElementById('adminUsersTotalCount');
+      const filterInput = document.getElementById('adminUsersFilterInput');
+      if (!tbody) return;
+
+      if (totalBadge) totalBadge.textContent = String(appState.personal.length);
+
+      const q = String(filterInput?.value || '').trim().toLowerCase();
+      const filteredUsers = q
+        ? appState.personal.filter(p =>
+            String(p.nombre || '').toLowerCase().includes(q) ||
+            String(p.cedula || '').includes(q) ||
+            String(p.rol || '').toLowerCase().includes(q)
+          )
+        : appState.personal;
+
+      if (!filteredUsers.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-slate-500">Sin unidades coincidentes.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filteredUsers.map(p => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5">
+            <div class="font-black text-slate-900">${p.nombre}</div>
+            <div class="text-[11px] text-slate-500">CC: ${p.cedula}</div>
+          </td>
+          <td class="p-2.5 text-[11px] font-bold">${p.rango || '-'}</td>
+          <td class="p-2.5"><span class="bg-slate-200 text-slate-800 px-2 py-0.5 rounded-lg text-[10px] font-black">${p.rol}</span></td>
+          <td class="p-2.5 text-[11px] font-bold ${p.activo ? 'text-emerald-700' : 'text-red-700'}">${p.activo ? 'ACTIVO' : 'INACTIVO'}</td>
+          <td class="p-2.5 text-right">
+            <button type="button" onclick="loadUserIntoForm('${p.cedula}')" class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-black px-2.5 py-1 rounded-lg text-[11px]">
+              Editar / PIN / Rol
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function loadUserIntoForm(cedula) {
+      const p = appState.personal.find(x => x.cedula === cedula);
+      if (!p) return;
+      const detailsEl = document.getElementById('secAdminUserForm');
+      if (detailsEl) detailsEl.open = true;
+
+      document.getElementById('admUserCedula').value = p.cedula;
+      document.getElementById('admUserName').value = p.nombre;
+      document.getElementById('admUserRank').value = p.rango || '';
+      const roleVal = String(p.rol || 'DIGITADOR').toUpperCase();
+      document.getElementById('admUserRole').value = roleVal === 'CENTRAL' ? 'CENTRAL_EMERGENCIA' : roleVal;
+      document.getElementById('admUserActive').checked = Boolean(p.activo);
+      document.getElementById('admUserPin').value = '';
+      document.getElementById('secAdminUserForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function clearUserForm() {
+      document.getElementById('admUserCedula').value = '';
+      document.getElementById('admUserPin').value = '';
+      document.getElementById('admUserName').value = '';
+      document.getElementById('admUserRank').value = '';
+      document.getElementById('admUserRole').value = 'DIGITADOR';
+      document.getElementById('admUserActive').checked = true;
+      document.getElementById('admUserForcePin').checked = true;
+    }
+
+    function hasActiveAdminQueryFilter() {
+      const fromStr = document.getElementById('filterDateFrom')?.value || '';
+      const toStr = document.getElementById('filterDateTo')?.value || '';
+      return Boolean(selectedUnitCedula || fromStr || toStr);
+    }
+
+    async function fetchAdminQueriedShifts() {
+      if (!currentSession || String(currentSession.user?.rol || '').toUpperCase() !== 'ADMINISTRADOR') return;
+      const fromStr = document.getElementById('filterDateFrom').value || '';
+      const toStr = document.getElementById('filterDateTo').value || '';
+      const filterLabel = document.getElementById('activeFilterLabel');
+
+      if (!hasActiveAdminQueryFilter()) {
+        adminQueryShifts = [];
+        renderAdminConsolidated();
+        return;
+      }
+
+      adminHistoryExpanded = true;
+      if (filterLabel) filterLabel.textContent = 'Consultando histórico completo en base de datos...';
+      try {
+        const res = await callServerApi({
+          action: 'QUERY_SHIFTS',
+          token: currentSession.token,
+          cedula: selectedUnitCedula,
+          dateFrom: fromStr,
+          dateTo: toStr,
+          onlyFinished: true
+        });
+        if (res.ok && Array.isArray(res.turnos)) {
+          adminQueryShifts = res.turnos;
+        }
+      } catch (e) {}
+      renderAdminConsolidated();
+    }
+
+    function onAdminFilterChanged() {
+      adminHistoryShowAll = false;
+      if (hasActiveAdminQueryFilter()) {
+        adminHistoryExpanded = true;
+        fetchAdminQueriedShifts();
+      } else {
+        adminQueryShifts = [];
+        renderAdminConsolidated();
+      }
+    }
+
+    function handleUnitSearchInput(query) {
+      const box = document.getElementById('unitSuggestionsBox');
+      const clearBtn = document.getElementById('btnClearUnitSearch');
+      const q = String(query || '').trim().toLowerCase();
+
+      if (q.length > 0 || selectedUnitCedula) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      if (q === '' && selectedUnitCedula) {
+        selectedUnitCedula = '';
+        onAdminFilterChanged();
+      }
+
+      const mapUnits = new Map();
+      appState.personal.forEach(p => mapUnits.set(p.cedula, { cedula: p.cedula, nombre: p.nombre, rango: p.rango }));
+      appState.turnos.forEach(t => {
+        if (!mapUnits.has(t.cedula)) mapUnits.set(t.cedula, { cedula: t.cedula, nombre: t.nombre, rango: t.rango });
+      });
+
+      const matches = Array.from(mapUnits.values()).filter(u =>
+        u.nombre.toLowerCase().includes(q) || u.cedula.includes(q)
+      );
+
+      if (matches.length === 0) {
+        box.innerHTML = '<div class="p-3 text-xs text-slate-500">No se encontraron unidades con ese criterio.</div>';
+      } else {
+        box.innerHTML = matches.map(u => `
+          <button type="button" onclick="selectUnitForConsolidated('${u.cedula}')"
+            class="w-full text-left px-3 py-2.5 hover:bg-red-50 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-black text-slate-900">${u.nombre}</div>
+              <div class="text-[11px] text-slate-500">CC: ${u.cedula} • ${u.rango}</div>
+            </div>
+            <span class="text-[10px] font-black text-red-700 uppercase">Ver Horas →</span>
+          </button>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    }
+
+    function selectUnitForConsolidated(cedula) {
+      selectedUnitCedula = cedula;
+      adminHistoryExpanded = true;
+      adminHistoryShowAll = false;
+      const person = appState.personal.find(p => p.cedula === cedula) ||
+                     appState.turnos.find(t => t.cedula === cedula);
+      if (person) document.getElementById('unitSearchInput').value = `${person.nombre} (${person.cedula})`;
+      document.getElementById('unitSuggestionsBox').classList.add('hidden');
+      document.getElementById('btnClearUnitSearch').classList.remove('hidden');
+      fetchAdminQueriedShifts();
+    }
+
+    function clearSelectedUnit() {
+      selectedUnitCedula = '';
+      adminQueryShifts = [];
+      adminHistoryShowAll = false;
+      document.getElementById('unitSearchInput').value = '';
+      document.getElementById('unitSuggestionsBox').classList.add('hidden');
+      document.getElementById('btnClearUnitSearch').classList.add('hidden');
+      onAdminFilterChanged();
+    }
+
+    function setQuickDateFilter(preset) {
+      const fromEl = document.getElementById('filterDateFrom');
+      const toEl = document.getElementById('filterDateTo');
+      const now = new Date();
+
+      if (preset === 'ALL') {
+        fromEl.value = '';
+        toEl.value = '';
+      } else if (preset === 'TODAY') {
+        const todayLocal = toLocalYMD(now);
+        fromEl.value = todayLocal;
+        toEl.value = todayLocal;
+      } else if (preset === 'WEEK') {
+        const day = now.getDay();
+        const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+        const monday = new Date(now.getFullYear(), now.getMonth(), diff);
+        fromEl.value = toLocalYMD(monday);
+        toEl.value = toLocalYMD(new Date());
+      } else if (preset === 'MONTH') {
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        fromEl.value = toLocalYMD(firstDay);
+        toEl.value = toLocalYMD(new Date());
+      }
+      onAdminFilterChanged();
+    }
+
+    function getFilteredAdminShifts() {
+      const fromStr = document.getElementById('filterDateFrom').value;
+      const toStr = document.getElementById('filterDateTo').value;
+      const sourceList = hasActiveAdminQueryFilter() ? adminQueryShifts : appState.turnos;
+
+      return sourceList
+        .filter(t => t.estado === 'FINALIZADO')
+        .filter(t => {
+          if (selectedUnitCedula && t.cedula !== selectedUnitCedula) return false;
+          const localYMD = toLocalYMD(t.inicio);
+          if (fromStr && localYMD < fromStr) return false;
+          if (toStr && localYMD > toStr) return false;
+          return true;
+        })
+        .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
+    }
+
+    function renderAdminConsolidated() {
+      const filtered = getFilteredAdminShifts();
+      const summaryCard = document.getElementById('individualUnitSummaryCard');
+      const filterLabel = document.getElementById('activeFilterLabel');
+      const counterBadge = document.getElementById('adminHistoryCounterBadge');
+      const toggleBtn = document.getElementById('btnToggleAdminHistoryTable');
+      const tableWrapper = document.getElementById('adminHistoryTableWrapper');
+      const loadMoreBox = document.getElementById('adminHistoryLoadMoreBox');
+
+      if (selectedUnitCedula) {
+        const person = appState.personal.find(p => p.cedula === selectedUnitCedula) ||
+                       filtered[0] || { nombre: 'UNIDAD', rango: '', cedula: selectedUnitCedula };
+        const totalSecs = filtered.reduce((acc, t) => acc + (Number(t.segundos) || 0), 0);
+        const cmdSecs = filtered
+          .filter(t => t.condicion === 'COMANDANTE DE GUARDIA')
+          .reduce((acc, t) => acc + (Number(t.segundos) || 0), 0);
+
+        const fromStr = document.getElementById('filterDateFrom').value || 'Inicio';
+        const toStr = document.getElementById('filterDateTo').value || 'Hoy';
+
+        document.getElementById('summaryUnitName').textContent = person.nombre;
+        document.getElementById('summaryUnitMeta').textContent = `CC: ${selectedUnitCedula} • ${person.rango || ''} • Periodo: ${fromStr} a ${toStr}`;
+        document.getElementById('summaryUnitTotalHms').textContent = formatSecondsHMS(totalSecs);
+        document.getElementById('summaryUnitCount').textContent = String(filtered.length);
+        document.getElementById('summaryUnitCmdHms').textContent = formatSecondsHMS(cmdSecs);
+
+        summaryCard.classList.remove('hidden');
+        filterLabel.textContent = `Consolidado de ${person.nombre}: ${filtered.length} turno(s).`;
+      } else {
+        summaryCard.classList.add('hidden');
+        filterLabel.textContent = adminHistoryExpanded
+          ? `Mostrando ${filtered.length} registro(s) finalizados.`
+          : 'Historial oculto para agilizar navegación móvil (pulsa "Mostrar Historial" o busca una unidad).';
+      }
+
+      if (counterBadge) {
+        counterBadge.textContent = `${filtered.length} turno(s) finalizado(s)`;
+      }
+      if (toggleBtn) {
+        toggleBtn.innerHTML = adminHistoryExpanded
+          ? '<i class="fa-solid fa-eye-slash mr-1"></i> Ocultar Historial'
+          : '<i class="fa-solid fa-eye mr-1"></i> Mostrar Historial';
+      }
+      if (!tableWrapper) return;
+
+      if (!adminHistoryExpanded) {
+        tableWrapper.classList.add('hidden');
+        return;
+      }
+      tableWrapper.classList.remove('hidden');
+
+      const tbody = document.getElementById('adminConsolidatedTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No hay registros para los filtros seleccionados.</td></tr>';
+        if (loadMoreBox) loadMoreBox.classList.add('hidden');
+        return;
+      }
+
+      const maxPreview = 12;
+      const visibleRows = adminHistoryShowAll ? filtered : filtered.slice(0, maxPreview);
+      if (loadMoreBox) {
+        if (!adminHistoryShowAll && filtered.length > maxPreview) {
+          loadMoreBox.classList.remove('hidden');
+          loadMoreBox.querySelector('button').textContent = `Mostrar todos los registros (${filtered.length})`;
+        } else {
+          loadMoreBox.classList.add('hidden');
+        }
+      }
+
+      tbody.innerHTML = visibleRows.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5">
+            <div class="font-black text-slate-900">${t.nombre}</div>
+            <div class="text-[11px] text-slate-500">CC: ${t.cedula}</div>
+          </td>
+          <td class="p-2.5 text-[11px]">
+            <div class="font-bold">${new Date(t.inicio).toLocaleDateString('es-CO')}</div>
+            <div class="text-slate-500">${new Date(t.inicio).toLocaleTimeString('es-CO')} - ${t.fin ? new Date(t.fin).toLocaleTimeString('es-CO') : ''}</div>
+          </td>
+          <td class="p-2.5">
+            <div class="font-bold">${t.condicion}</div>
+            <div class="text-[11px] text-slate-500">${t.actividad}</div>
+            ${t.observacionAdmin ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5">${t.observacionAdmin}</div>` : ''}
+          </td>
+          <td class="p-2.5 font-mono font-black text-slate-900">${formatSecondsHMS(t.segundos)}</td>
+          <td class="p-2.5 text-right space-x-1">
+            <button onclick="openEditShiftModal('${t.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-2 py-1 rounded-lg font-bold text-[11px]">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button onclick="adminDeleteShift('${t.id}')" class="bg-red-100 hover:bg-red-200 text-red-800 px-2 py-1 rounded-lg font-bold text-[11px]">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function exportFilteredShiftsExcel() {
+      const filtered = getFilteredAdminShifts();
+      if (filtered.length === 0) {
+        alert('No hay registros filtrados para exportar.');
+        return;
+      }
+      const rows = filtered.map(t => ({
+        CEDULA: t.cedula,
+        NOMBRE: t.nombre,
+        RANGO: t.rango,
+        CONDICION: t.condicion,
+        ACTIVIDAD: t.actividad,
+        FECHA_INICIO: new Date(t.inicio).toLocaleString('es-CO'),
+        FECHA_FIN: t.fin ? new Date(t.fin).toLocaleString('es-CO') : '',
+        TIEMPO_HH_MM_SS: formatSecondsHMS(t.segundos),
+        AUDITORIA: t.observacionAdmin || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Consolidado_CBV');
+      const suffix = selectedUnitCedula ? `_${selectedUnitCedula}` : '_General';
+      XLSX.writeFile(wb, `Horas_CBV_Santa_Elena${suffix}.xlsx`);
+    }
+
+    document.addEventListener('click', function (e) {
+      const box = document.getElementById('unitSuggestionsBox');
+      const input = document.getElementById('unitSearchInput');
+      if (box && input && !box.contains(e.target) && e.target !== input) {
+        box.classList.add('hidden');
+      }
+    });
+
+    function openEditShiftModal(id) {
+      const pool = [...appState.turnos, ...adminQueryShifts];
+      const t = pool.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('editShiftId').value = t.id;
+      document.getElementById('editShiftStart').value = toLocalDatetimeInputValue(t.inicio);
+      document.getElementById('editShiftEnd').value = toLocalDatetimeInputValue(t.fin);
+      document.getElementById('editShiftObs').value = '';
+      document.getElementById('editShiftModal').classList.remove('hidden');
+    }
+
+    function closeEditShiftModal() {
+      document.getElementById('editShiftModal').classList.add('hidden');
+    }
+
+    async function saveEditedShift() {
+      const id = document.getElementById('editShiftId').value;
+      const startRaw = document.getElementById('editShiftStart').value;
+      const endRaw = document.getElementById('editShiftEnd').value;
+      const observacion = document.getElementById('editShiftObs').value.trim();
+
+      if (!startRaw || !endRaw) {
+        alert('Debes ingresar fecha y hora de inicio y fin.');
+        return;
+      }
+      if (!observacion) {
+        alert('Debes ingresar el motivo de auditoría.');
+        return;
+      }
+
+      const inicio = new Date(startRaw).toISOString();
+      const fin = new Date(endRaw).toISOString();
+
+      const res = await callServerApi({
+        action: 'ADMIN_EDIT_SHIFT',
+        token: currentSession.token,
+        id, inicio, fin, observacion
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      closeEditShiftModal();
+      await syncWithServer(true);
+    }
+
+    async function adminDeleteShift(id) {
+      const check = prompt('Escribe ELIMINAR para borrar permanentemente este turno:');
+      if (check !== 'ELIMINAR') return;
+
+      const res = await callServerApi({
+        action: 'ADMIN_DELETE_SHIFT',
+        token: currentSession.token,
+        id
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      await syncWithServer(true);
+    }
+
+    async function adminSaveUser() {
+      const cedula = document.getElementById('admUserCedula').value.trim();
+      const pin = document.getElementById('admUserPin').value.trim();
+      const nombre = document.getElementById('admUserName').value.trim();
+      const rango = document.getElementById('admUserRank').value.trim();
+      const rol = document.getElementById('admUserRole').value;
+      const activo = document.getElementById('admUserActive').checked;
+      const forcePinChange = document.getElementById('admUserForcePin').checked;
+
+      if (!cedula || !nombre) {
+        alert('Cédula y nombre son obligatorios.');
+        return;
+      }
+
+      const res = await callServerApi({
+        action: 'ADMIN_SAVE_USER',
+        token: currentSession.token,
+        cedula,
+        pin,
+        resetPin: pin,
+        nombre,
+        rango,
+        rol,
+        activo,
+        forcePinChange
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      alert('Unidad, rol y PIN guardados en el servidor.');
+      clearUserForm();
+      await syncWithServer(true);
+    }
+
+    async function adminSaveGeofence() {
+      if (String(currentSession?.user?.rol || '').toUpperCase() !== 'ADMINISTRADOR') {
+        alert('Solo el ADMINISTRADOR puede activar o desactivar la geocerca.');
+        return;
+      }
+      const radius = Number(document.getElementById('admGeoRadius').value) || 80;
+      const active = document.getElementById('admGeoActive').checked;
+
+      const res = await callServerApi({
+        action: 'ADMIN_UPDATE_GEOFENCE',
+        token: currentSession.token,
+        radius,
+        active,
+        exemptCedulas: exemptUnitsDraft
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      exemptUnitsDraft = Array.isArray(res.exemptCedulas) ? res.exemptCedulas : [...exemptUnitsDraft];
+      alert('Configuración GPS guardada en el servidor.');
+      await syncWithServer(true);
+    }
+
+    function selectEmergencyType(type, emoji, btnEl) {
+      if (!getActiveGuardCommander()) {
+        alert('Acción bloqueada: No hay un Comandante de Guardia activo en el sistema.');
+        return;
+      }
+      document.getElementById('emergType').value = type;
+      document.getElementById('emergEmoji').value = emoji;
+      document.querySelectorAll('.emerg-card-btn').forEach(b => {
+        b.classList.remove('border-red-700', 'bg-red-50', 'shadow-sm');
+        b.classList.add('border-slate-200', 'bg-white');
+      });
+      if (btnEl) {
+        btnEl.classList.remove('border-slate-200', 'bg-white');
+        btnEl.classList.add('border-red-700', 'bg-red-50', 'shadow-sm');
+      }
+    }
+
+    async function triggerEmergencyState(active) {
+      if (!isCentralUser(currentSession?.user?.rol)) {
+        alert('Solo el perfil CENTRAL DE EMERGENCIA puede operar la alarma.');
+        return;
+      }
+      if (active && !getActiveGuardCommander()) {
+        alert('Acción bloqueada: No hay un Comandante de Guardia activo en el sistema.');
+        return;
+      }
+      const type = document.getElementById('emergType').value;
+      const emoji = document.getElementById('emergEmoji').value || '🚨';
+      const location = document.getElementById('emergLocation').value.trim() || 'Jurisdicción Santa Elena';
+
+      const res = await callServerApi({
+        action: 'TRIGGER_EMERGENCY',
+        token: currentSession.token,
+        active,
+        type,
+        emoji,
+        location,
+        by: currentSession.user.nombre
+      });
+      if (!res.ok) {
+        alert(res.error);
+        return;
+      }
+      appState.emergency = res.emergency || { active: false };
+      updateEmergencyUI();
+    }
+
+    function updateEmergencyUI() {
+      const banner = document.getElementById('emergencyBanner');
+      const btnDeactLarge = document.getElementById('btnDeactivateSirenLarge');
+      const onCentralScreen = isCentralUser(currentSession?.user?.rol);
+
+      if (appState.emergency && appState.emergency.active) {
+        const startedMs = new Date(appState.emergency.timestamp || Date.now()).getTime();
+        const elapsedSec = Math.floor((Date.now() - startedMs) / 1000);
+        const remainingSec = Math.max(0, EMERGENCY_AUTO_OFF_SEC - elapsedSec);
+
+        if (remainingSec <= 0) {
+          appState.emergency.active = false;
+          stopLocalSirenSound();
+          if (onCentralScreen && autoOffHandledForTs !== appState.emergency.timestamp) {
+            autoOffHandledForTs = appState.emergency.timestamp;
+            triggerEmergencyState(false);
+          }
+          banner.classList.add('hidden');
+          if (btnDeactLarge) btnDeactLarge.classList.add('hidden');
+          return;
+        }
+
+        if (onCentralScreen) {
+          banner.classList.add('hidden');
+          stopLocalSirenSound();
+          if (btnDeactLarge) {
+            btnDeactLarge.classList.remove('hidden');
+            document.getElementById('btnDeactivateSirenLabel').textContent =
+              `Desactivar Alarma (Auto-apagado en ${remainingSec}s)`;
+          }
+        } else {
+          if (btnDeactLarge) btnDeactLarge.classList.add('hidden');
+          banner.classList.remove('hidden');
+          document.getElementById('emergencyBannerEmoji').textContent = appState.emergency.emoji || '🚨';
+          document.getElementById('emergencyBannerText').textContent =
+            `${appState.emergency.type} • ${appState.emergency.location} (Despacha: ${appState.emergency.by})`;
+          fireSystemEmergencyAlert(appState.emergency);
+          if (mutedEmergencyTs !== appState.emergency.timestamp) {
+            startLocalSirenSound();
+          }
+        }
+      } else {
+        banner.classList.add('hidden');
+        if (btnDeactLarge) btnDeactLarge.classList.add('hidden');
+        stopLocalSirenSound();
+      }
+    }
+
+    function unlockAndPlaySiren() {
+      if (isCentralUser(currentSession?.user?.rol)) return;
+      mutedEmergencyTs = '';
+      stopLocalSirenSound();
+      startLocalSirenSound();
+    }
+
+    function manualMuteSiren() {
+      if (appState.emergency && appState.emergency.timestamp) {
+        mutedEmergencyTs = appState.emergency.timestamp;
+      }
+      stopLocalSirenSound();
+    }
+
+    function startLocalSirenSound() {
+      if (isCentralUser(currentSession?.user?.rol)) return;
+
+      try {
+        const el = initSirenAudioElement();
+        if (el && el.paused) {
+          el.muted = false;
+          el.volume = 1.0;
+          const playPromise = el.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => startWebAudioFallback());
+          }
+        }
+      } catch (e) {
+        startWebAudioFallback();
+      }
+    }
+
+    function startWebAudioFallback() {
+      if (sirenInterval || isCentralUser(currentSession?.user?.rol)) return;
+      try {
+        if (!sirenAudioCtx) {
+          sirenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (sirenAudioCtx.state === 'suspended') {
+          sirenAudioCtx.resume().catch(() => {});
+        }
+        let high = false;
+        sirenInterval = setInterval(() => {
+          if (!sirenAudioCtx) return;
+          if (sirenAudioCtx.state === 'suspended') {
+            sirenAudioCtx.resume().catch(() => {});
+          }
+          const osc = sirenAudioCtx.createOscillator();
+          const gain = sirenAudioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.value = high ? 1040 : 640;
+          gain.gain.value = 0.35;
+          osc.connect(gain);
+          gain.connect(sirenAudioCtx.destination);
+          osc.start();
+          osc.stop(sirenAudioCtx.currentTime + 0.38);
+          high = !high;
+        }, 420);
+      } catch (e) {}
+    }
+
+    function stopLocalSirenSound() {
+      try {
+        const el = document.getElementById('sirenAudioEl');
+        if (el && !el.paused) {
+          el.pause();
+          el.currentTime = 0;
+        }
+      } catch (e) {}
+      if (sirenInterval) {
+        clearInterval(sirenInterval);
+        sirenInterval = null;
+      }
+    }
+
+    function shareEmergencyWhatsApp() {
+      if (isCentralUser(currentSession?.user?.rol) && !getActiveGuardCommander()) {
+        alert('Acción bloqueada: No hay un Comandante de Guardia activo en el sistema.');
+        return;
+      }
+      const type = document.getElementById('emergType').value;
+      const emoji = document.getElementById('emergEmoji').value || '🚨';
+      const location = document.getElementById('emergLocation').value.trim() || 'Por confirmar';
+      const msg = `🚨 *ALARMA BOMBEROS VOLUNTARIOS SANTA ELENA*\n` +
+                  `${emoji} *Tipo:* ${type}\n` +
+                  `📍 *Ubicación / Novedad:* ${location}\n` +
+                  `🕒 *Hora:* ${new Date().toLocaleTimeString('es-CO')}\n` +
+                  `📡 *Despacha:* ${currentSession.user.nombre}\n` +
+                  `_Unidades disponibles reportarse de inmediato._`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    setInterval(() => {
+      if (!currentSession) return;
+      const myActive = appState.turnos.find(t => t.cedula === currentSession.user.cedula && t.estado === 'ACTIVO');
+      if (myActive) {
+        const secs = Math.floor((Date.now() - new Date(myActive.inicio).getTime()) / 1000);
+        document.getElementById('liveShiftTimer').textContent = formatSecondsHMS(secs);
+      }
+      if (isCentralUser(currentSession.user?.rol) && !document.hidden) {
+        renderCentralActiveUnits();
+        applyCentralCommanderGateUI();
+      }
+      if (appState.emergency && appState.emergency.active) {
+        updateEmergencyUI();
+      }
+    }, 1000);
+
+    setInterval(() => {
+      if (currentSession) pollEmergencyFast();
+    }, 4000);
+
+    setInterval(() => {
+      if (currentSession && !document.hidden) syncWithServer(false);
+    }, 30000);
+
+    window.onload = function () {
+      applyVersionBadges();
+      initSirenAudioElement();
+      const saved = localStorage.getItem(STORAGE_KEY_SESSION);
+      if (saved) {
+        try {
+          currentSession = JSON.parse(saved);
+          if (currentSession && currentSession.token && currentSession.user) {
+            enterApplication();
+          }
+        } catch (e) {}
+      }
+    };
+  </script>
+</body>
+</html>
