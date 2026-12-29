@@ -1,0 +1,25 @@
+{
+  "name": "CBV Santa Elena - Inspecciones",
+  "short_name": "Inspecciones CBV",
+  "description": "Sistema de chequeo preoperacional e inspección de equipos del Cuerpo de Bomberos Voluntarios de Santa Elena.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1b2a",
+  "theme_color": "#9e1b1b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
