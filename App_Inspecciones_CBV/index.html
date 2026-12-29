@@ -185,7 +185,7 @@
           </div>
           <div class="sm:col-span-2 lg:col-span-5">
             <label for="unidad" id="lbl-unidad" class="block text-xs font-bold uppercase text-slate-700 mb-1">Vehículo al que se realiza el Chequeo Preoperacional *</label>
-            <select id="unidad" onchange="renderFlujo()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-white"></select>
+            <select id="unidad" onchange="onCambioUnidad()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-white"></select>
             <p id="badge-ramificacion" class="hidden mt-2 text-xs font-bold text-bombero"></p>
           </div>
         </div>
@@ -347,7 +347,7 @@
           'Gaveta 5', 'Gaveta 6', 'Gaveta 7', 'Gaveta 8', 'Gaveta 9', 'Gaveta 10'
         ],
         mostrarMotosierra: false,
-        etiqueta: 'Sección 3 (AM1 · Gavetas APH)'
+        etiqueta: 'Sección 3 (AM4 · Gavetas APH)'
       },
       'MOTOSIERRA 01': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Sección 4 (MOTOSIERRA 01)' },
       'MOTOSIERRA 02': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Sección 5 (MOTOSIERRA 02)' },
@@ -397,6 +397,7 @@
     let deferredInstallPrompt = null;
     let evidenciasAdjuntas = [];
     let respuestas = {};
+    let seccionesAbiertas = new Set();
     let appInicializada = false;
     let sincronizando = false;
     let encadenadoPendiente = false;
@@ -562,7 +563,7 @@
       const selUnidad = document.getElementById('unidad');
       if (unidadEncadenada && Array.from(selUnidad.options).some((o) => o.value === unidadEncadenada)) {
         selUnidad.value = unidadEncadenada;
-        renderFlujo();
+        onCambioUnidad();
       }
 
       actualizarResumenSesion();
@@ -697,6 +698,7 @@
 
     function limpiarFormularioCompleto() {
       respuestas = {};
+      seccionesAbiertas = new Set();
       evidenciasAdjuntas = [];
       document.getElementById('fecha-mantenimiento').value = '';
       document.getElementById('evidencias').value = '';
@@ -841,7 +843,22 @@
         selUnidad.innerHTML = EQUIPOS_LISTA.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
       }
       if (selUnidad.options.length > 0 && !selUnidad.value) selUnidad.selectedIndex = 0;
+      onCambioUnidad();
+    }
+
+    function onCambioUnidad() {
+      const unidad = document.getElementById('unidad').value;
+      const rama = RAMIFICACIONES_EQUIPOS[unidad];
+      seccionesAbiertas = new Set();
+      if (rama && Array.isArray(rama.secciones)) {
+        rama.secciones.slice(0, 2).forEach((sec) => seccionesAbiertas.add(`${unidad}::${sec}`));
+      }
       renderFlujo();
+    }
+
+    function onToggleSeccion(detKey, isOpen) {
+      if (isOpen) seccionesAbiertas.add(detKey);
+      else seccionesAbiertas.delete(detKey);
     }
 
     function renderFlujo() {
@@ -892,38 +909,48 @@
       }
 
       const seccionesFiltradas = SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion));
-      cont.innerHTML = seccionesFiltradas.map((sec, sIdx) => `
-        <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm" ${sIdx < 2 ? 'open' : ''}>
-          <summary class="cursor-pointer bg-naval text-white px-4 py-3 font-extrabold text-sm flex justify-between items-center">
-            <span class="text-dorado">${escapeHtml(sec.ubicacion)}</span>
-            <span class="text-xs text-slate-300">${sec.items.length} ítem(s)</span>
-          </summary>
-          <div class="p-4 space-y-2.5">
-            ${sec.items.map((nombre, iIdx) => {
-              const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
-              const opciones = sec.ubicacion === 'Motosierra'
-                ? ['BUENA', 'REGULAR', 'MALA']
-                : sec.ubicacion === 'Equipo Menor'
-                  ? ['OPERATIVO', 'CON NOVEDAD']
-                  : ['SI', 'NO'];
-              const cur = respuestas[key] || { estado: '', obs: '', cantidad: '' };
-              return filaEstado(key, sec.ubicacion, nombre, cur, opciones, true);
-            }).join('')}
-          </div>
-        </details>
-      `).join('');
+      cont.innerHTML = seccionesFiltradas.map((sec) => {
+        const detKey = `${unidad}::${sec.ubicacion}`;
+        const isOpen = seccionesAbiertas.has(detKey);
+        return `
+          <details
+            data-det-key="${escapeHtml(detKey)}"
+            ontoggle="onToggleSeccion(this.dataset.detKey, this.open)"
+            class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
+            ${isOpen ? 'open' : ''}
+          >
+            <summary class="cursor-pointer bg-naval text-white px-4 py-3 font-extrabold text-sm flex justify-between items-center select-none">
+              <span class="text-dorado">${escapeHtml(sec.ubicacion)}</span>
+              <span class="text-xs text-slate-300">${sec.items.length} ítem(s)</span>
+            </summary>
+            <div class="p-4 space-y-2.5">
+              ${sec.items.map((nombre, iIdx) => {
+                const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
+                const opciones = sec.ubicacion === 'Motosierra'
+                  ? ['BUENA', 'REGULAR', 'MALA']
+                  : sec.ubicacion === 'Equipo Menor'
+                    ? ['OPERATIVO', 'CON NOVEDAD']
+                    : ['SI', 'NO'];
+                const cur = respuestas[key] || { estado: '', obs: '', cantidad: '' };
+                return filaEstado(key, sec.ubicacion, nombre, cur, opciones, true);
+              }).join('')}
+            </div>
+          </details>
+        `;
+      }).join('');
     }
 
     function filaEstado(key, seccion, nombre, cur, opciones, mostrarCantidad) {
-      const secEsc = escapeJs(seccion);
-      const nomEsc = escapeJs(nombre);
       const campoCantidad = mostrarCantidad
         ? `<input
             type="number"
             min="0"
             step="1"
             value="${escapeHtml(cur.cantidad ?? '')}"
-            oninput="setCantidad('${key}','${secEsc}','${nomEsc}',this.value)"
+            data-key="${escapeHtml(key)}"
+            data-seccion="${escapeHtml(seccion)}"
+            data-nombre="${escapeHtml(nombre)}"
+            oninput="setCantidad(this.dataset.key, this.dataset.seccion, this.dataset.nombre, this.value)"
             placeholder="Cant."
             title="Cantidad encontrada"
             class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-center font-bold text-naval"
@@ -931,27 +958,60 @@
         : '';
 
       return `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div id="fila_${escapeHtml(key)}" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div class="lg:w-1/3 text-sm font-bold text-naval">${escapeHtml(nombre)} *</div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${opciones.map((op) => {
-              const active = cur.estado === op;
-              const esPositivo = op === 'Cumple' || op === 'SI' || op === 'BUENA' || op === 'OPERATIVO' || op === 'ENVIO DIRECTO';
-              const cls = active
-                ? (esPositivo ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-bombero text-white border-bomberoDark')
-                : 'bg-white text-slate-700 border-slate-300';
-              return `<button type="button" onclick="setEstado('${key}','${secEsc}','${nomEsc}','${op}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border ${cls}">${op}</button>`;
-            }).join('')}
+          <div class="flex flex-wrap items-center gap-1.5" data-opciones="${escapeHtml(opciones.join('|'))}">
+            ${renderBotonesEstado(key, seccion, nombre, opciones, cur.estado)}
             ${campoCantidad}
           </div>
-          <input type="text" value="${escapeHtml(cur.obs || '')}" oninput="setObs('${key}','${secEsc}','${nomEsc}',this.value)" placeholder="Observación..." class="lg:w-1/3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+          <input
+            type="text"
+            value="${escapeHtml(cur.obs || '')}"
+            data-key="${escapeHtml(key)}"
+            data-seccion="${escapeHtml(seccion)}"
+            data-nombre="${escapeHtml(nombre)}"
+            oninput="setObs(this.dataset.key, this.dataset.seccion, this.dataset.nombre, this.value)"
+            placeholder="Observación..."
+            class="lg:w-1/3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+          />
         </div>
       `;
     }
 
+    function renderBotonesEstado(key, seccion, nombre, opciones, estadoActual) {
+      return opciones.map((op) => {
+        const active = estadoActual === op;
+        const esPositivo = op === 'Cumple' || op === 'SI' || op === 'BUENA' || op === 'OPERATIVO' || op === 'ENVIO DIRECTO';
+        const cls = active
+          ? (esPositivo ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-bombero text-white border-bomberoDark')
+          : 'bg-white text-slate-700 border-slate-300';
+        return `
+          <button
+            type="button"
+            data-key="${escapeHtml(key)}"
+            data-seccion="${escapeHtml(seccion)}"
+            data-nombre="${escapeHtml(nombre)}"
+            data-estado="${escapeHtml(op)}"
+            onclick="event.stopPropagation(); setEstado(this.dataset.key, this.dataset.seccion, this.dataset.nombre, this.dataset.estado)"
+            class="px-3 py-1.5 rounded-lg text-xs font-extrabold border ${cls}"
+          >${escapeHtml(op)}</button>
+        `;
+      }).join('');
+    }
+
     function setEstado(key, seccion, nombre, estado) {
       respuestas[key] = { ...(respuestas[key] || { obs: '', cantidad: '' }), seccion, nombre, estado };
-      renderFlujo();
+      const fila = document.getElementById('fila_' + key);
+      if (!fila) {
+        renderFlujo();
+        return;
+      }
+      const grupo = fila.querySelector('[data-opciones]');
+      if (!grupo) return;
+      const opciones = (grupo.getAttribute('data-opciones') || '').split('|').filter(Boolean);
+      const inputCant = grupo.querySelector('input[type="number"]');
+      const cantHtml = inputCant ? inputCant.outerHTML : '';
+      grupo.innerHTML = renderBotonesEstado(key, seccion, nombre, opciones, estado) + cantHtml;
     }
 
     function setCantidad(key, seccion, nombre, cantidad) {
@@ -1261,12 +1321,6 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    }
-
-    function escapeJs(str) {
-      return String(str || '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'");
     }
   </script>
 </body>
