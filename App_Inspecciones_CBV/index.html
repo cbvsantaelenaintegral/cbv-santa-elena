@@ -13,140 +13,148 @@
   <link rel="apple-touch-icon" href="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png" />
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --primary: #b91c1c;
-      --primary-hover: #991b1b;
-      --accent: #f59e0b;
-      --ok: #16a34a;
-      --bad: #dc2626;
-      --warn: #d97706;
+      --bg: #0b1320;
+      --panel: #132033;
+      --panel-2: #192942;
+      --text: #f1f5f9;
+      --muted: #9fb0c7;
+      --line: #2a3e5c;
+      --red: #b91c1c;
+      --red-dark: #7f1d1d;
+      --gold: #eab308;
+      --ok: #15803d;
+      --obs: #b45309;
+      --fail: #b91c1c;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: linear-gradient(180deg, #09101b 0%, var(--bg) 100%);
       color: var(--text);
-      line-height: 1.45;
-      padding-bottom: 48px;
+      padding-bottom: 64px;
     }
-    .topbar {
+    .header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 12px 16px;
-      background: rgba(11, 18, 32, 0.95);
+      background: rgba(11, 19, 32, 0.96);
+      border-bottom: 2px solid var(--red);
       backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
     }
-    .topbar img {
-      width: 42px;
-      height: 42px;
+    .header img {
+      width: 44px;
+      height: 44px;
       border-radius: 10px;
-      object-fit: cover;
       background: #fff;
+      object-fit: contain;
+      padding: 2px;
     }
-    .topbar h1 { margin: 0; font-size: 1rem; font-weight: 700; }
-    .topbar p { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
-    .container { max-width: 920px; margin: 0 auto; padding: 16px; }
+    .header-title { font-size: 1rem; font-weight: 700; letter-spacing: 0.2px; }
+    .header-sub { font-size: 0.78rem; color: var(--muted); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel);
+      border: 1px solid var(--line);
       border-radius: 14px;
       padding: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
-    .card h2 { margin: 0 0 12px; font-size: 1rem; color: #fef2f2; }
-    .flow-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .flow-btn {
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tab-btn {
       padding: 12px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border: 1px solid var(--line);
+      background: var(--panel-2);
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .flow-btn.active {
-      background: var(--primary);
+    .tab-btn.active {
+      background: var(--red);
       border-color: #ef4444;
       color: #fff;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border: 1px solid var(--line);
+      background: #0b1320;
       color: var(--text);
-      font-size: 0.95rem;
-    }
-    .sec-title {
-      margin: 18px 0 8px;
       font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--accent);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 4px;
     }
-    .item-row {
+    .sec-head {
+      margin: 16px 0 8px;
+      padding: 6px 10px;
+      border-left: 4px solid var(--gold);
+      background: rgba(25, 41, 66, 0.7);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .row-item {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(42, 62, 92, 0.65);
+    }
+    .row-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      gap: 8px;
     }
-    .item-name { flex: 1 1 240px; font-size: 0.92rem; }
-    .estado-group { display: flex; gap: 6px; }
-    .estado-btn {
-      padding: 6px 10px;
+    .row-label { font-size: 0.9rem; flex: 1 1 240px; }
+    .chips { display: flex; gap: 6px; }
+    .chip {
+      padding: 6px 11px;
       border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border: 1px solid var(--line);
+      background: #0b1320;
       color: var(--text);
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       cursor: pointer;
     }
-    .estado-btn.ok.active { background: var(--ok); border-color: #22c55e; color: #fff; }
-    .estado-btn.bad.active { background: var(--bad); border-color: #ef4444; color: #fff; }
-    .estado-btn.warn.active { background: var(--warn); border-color: #f59e0b; color: #fff; }
-    .obs-input { flex: 1 1 100%; margin-top: 4px; font-size: 0.85rem; padding: 8px 10px; }
-    .preview-grid {
+    .chip.ok.active { background: var(--ok); border-color: #22c55e; }
+    .chip.obs.active { background: var(--obs); border-color: #f59e0b; }
+    .chip.fail.active { background: var(--fail); border-color: #ef4444; }
+    .row-obs { margin-top: 6px; font-size: 0.84rem; padding: 8px 10px; }
+    .thumbs {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
-    .preview-item {
+    .thumb {
       position: relative;
-      border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
-      background: var(--surface-2);
+      border: 1px solid var(--line);
+      background: #0b1320;
     }
-    .preview-item img { width: 100%; height: 90px; object-fit: cover; display: block; }
-    .preview-item button {
+    .thumb img { width: 100%; height: 88px; object-fit: cover; display: block; }
+    .thumb button {
       position: absolute;
       top: 4px;
       right: 4px;
@@ -156,101 +164,103 @@
       color: #fff;
       cursor: pointer;
       padding: 2px 6px;
-      font-size: 0.75rem;
     }
-    .btn-save {
+    .btn-primary {
       width: 100%;
       padding: 14px;
       border-radius: 12px;
-      border: none;
-      background: var(--primary);
+      border: 1px solid #ef4444;
+      background: var(--red);
       color: #fff;
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-save:hover { background: var(--primary-hover); }
-    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary:hover { background: var(--red-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .toast {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 50;
+      right: 14px;
+      bottom: 14px;
+      z-index: 60;
       max-width: 360px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: #0b1220;
-      border: 1px solid var(--accent);
+      background: #09101b;
+      border: 1px solid var(--gold);
       color: #fff;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
       display: none;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
     }
     .toast.show { display: block; }
-    .toast strong { display: block; margin-bottom: 2px; color: var(--accent); }
+    .toast strong { display: block; color: #fde047; margin-bottom: 2px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <img src="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png" alt="Escudo CBV Santa Elena" />
+  <header class="header">
+    <img src="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png" alt="CBV Santa Elena" />
     <div>
-      <h1>CBV Santa Elena — Inspecciones</h1>
-      <p>Chequeo Preoperacional e Inspección de Equipos</p>
+      <div class="header-title">CBV Santa Elena — Inspecciones</div>
+      <div class="header-sub">Chequeo Preoperacional e Inspección de Equipos</div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="wrap">
     <section class="card">
-      <h2>1. Tipo de inspección</h2>
-      <div class="flow-switch">
-        <button type="button" id="btn-pre" class="flow-btn active" onclick="cambiarFlujo('preoperacional')">Chequeo Preoperacional</button>
-        <button type="button" id="btn-eq" class="flow-btn" onclick="cambiarFlujo('equipos')">Inspección de Equipos</button>
+      <div class="card-title">Tipo de reporte</div>
+      <div class="tabs">
+        <button type="button" id="tab-pre" class="tab-btn active" onclick="cambiarFlujo('preoperacional')">Preoperacional Vehículos</button>
+        <button type="button" id="tab-eq" class="tab-btn" onclick="cambiarFlujo('equipos')">Inspección Equipos</button>
       </div>
     </section>
 
     <section class="card">
-      <h2>2. Datos generales</h2>
+      <div class="card-title">Datos generales</div>
       <div class="grid">
         <div>
           <label for="inspector">Inspector / Bombero</label>
-          <input id="inspector" type="text" placeholder="Nombre completo" autocomplete="name" />
+          <input id="inspector" type="text" placeholder="Nombre y apellido" autocomplete="name" />
         </div>
         <div>
-          <label for="unidad">Vehículo o equipo</label>
+          <label for="unidad">Unidad / Equipo</label>
           <select id="unidad" onchange="renderChecklist()"></select>
         </div>
         <div>
-          <label for="fecha">Fecha del reporte</label>
+          <label for="fecha">Fecha de reporte</label>
           <input id="fecha" type="date" />
         </div>
         <div>
-          <label for="hora">Hora del reporte</label>
+          <label for="hora">Hora de reporte</label>
           <input id="hora" type="time" />
         </div>
         <div>
-          <label for="fecha-mantenimiento">Próximo mantenimiento (opcional)</label>
+          <label for="fecha-mantenimiento">Próximo mantenimiento</label>
           <input id="fecha-mantenimiento" type="date" />
         </div>
       </div>
     </section>
 
     <section class="card">
-      <h2>3. Lista de verificación</h2>
+      <div class="card-title">
+        <span>Lista de verificación</span>
+        <span id="badge-rama" style="font-size:0.78rem;color:#9fb0c7;"></span>
+      </div>
       <div id="checklist-container"></div>
     </section>
 
     <section class="card">
-      <h2>4. Evidencias fotográficas</h2>
-      <label for="evidencias-input">Adjuntar fotos (se comprimen antes de enviar)</label>
-      <input id="evidencias-input" type="file" accept="image/*" multiple onchange="manejarEvidencias(event)" />
-      <div id="preview-container" class="preview-grid"></div>
+      <div class="card-title">Evidencias fotográficas</div>
+      <label for="evidencias">Seleccionar fotos (compresión automática JPEG)</label>
+      <input id="evidencias" type="file" accept="image/*" multiple onchange="manejarEvidencias(event)" />
+      <div id="thumbs" class="thumbs"></div>
     </section>
 
-    <button type="button" id="btn-guardar" class="btn-save" onclick="guardar()">Guardar Inspección</button>
+    <button type="button" id="btn-guardar" class="btn-primary" onclick="guardar()">Guardar Inspección</button>
   </main>
 
   <div id="toast" class="toast">
     <strong id="toast-title"></strong>
-    <span id="toast-msg"></span>
+    <span id="toast-body"></span>
   </div>
 
   <script>
@@ -273,12 +283,21 @@
     ];
 
     const SECCIONES_PRE = [
-      { titulo: 'Documentación y cabina', items: ['SOAT / Revisión vigente', 'Espejos y visibilidad', 'Cinturones de seguridad', 'Bocina y sirena'] },
-      { titulo: 'Mecánica y fluidos', items: ['Nivel de aceite motor', 'Refrigerante', 'Frenos y aire', 'Luces reglamentarias y balizas'] }
+      {
+        titulo: 'Documentación y cabina',
+        items: ['SOAT / Revisión vigente', 'Espejos y visibilidad', 'Cinturones de seguridad', 'Bocina y sirena']
+      },
+      {
+        titulo: 'Mecánica, fluidos y emergencia',
+        items: ['Aceite motor', 'Refrigerante', 'Frenos y aire', 'Luces reglamentarias y balizas']
+      }
     ];
 
     const SECCIONES_EQUIPOS = [
-      { ubicacion: 'General', items: ['Estado estructural', 'Etiquetas / código de inventario', 'Accesorios completos', 'Funcionamiento en prueba'] }
+      {
+        ubicacion: 'General',
+        items: ['Estado estructural', 'Etiquetas / código de inventario', 'Accesorios completos', 'Prueba operativa']
+      }
     ];
 
     const RAMIFICACIONES_EQUIPOS = {
@@ -293,7 +312,7 @@
     let respuestas = {};
     let evidenciasAdjuntas = [];
 
-    function inicializarFechas() {
+    function setFechaHoraHoy() {
       const now = new Date();
       document.getElementById('fecha').value = now.toISOString().slice(0, 10);
       document.getElementById('hora').value = now.toTimeString().slice(0, 5);
@@ -302,66 +321,73 @@
     function cambiarFlujo(flujo) {
       flujoActual = flujo;
       respuestas = {};
-      document.getElementById('btn-pre').classList.toggle('active', flujo === 'preoperacional');
-      document.getElementById('btn-eq').classList.toggle('active', flujo === 'equipos');
+      document.getElementById('tab-pre').classList.toggle('active', flujo === 'preoperacional');
+      document.getElementById('tab-eq').classList.toggle('active', flujo === 'equipos');
 
       const sel = document.getElementById('unidad');
-      const lista = flujo === 'preoperacional' ? UNIDADES_PRE : UNIDADES_EQ;
+      const opciones = flujo === 'preoperacional' ? UNIDADES_PRE : UNIDADES_EQ;
       sel.innerHTML = '<option value="">Selecciona una opción...</option>' +
-        lista.map((u) => `<option value="${u}">${u}</option>`).join('');
+        opciones.map((u) => `<option value="${u}">${u}</option>`).join('');
       renderChecklist();
     }
 
-    function setEstado(key, estado) {
+    function marcarEstado(key, estado) {
       if (!respuestas[key]) respuestas[key] = { estado: '', obs: '' };
       respuestas[key].estado = estado;
       renderChecklist();
     }
 
-    function setObs(key, obs) {
+    function actualizarObs(key, obs) {
       if (!respuestas[key]) respuestas[key] = { estado: '', obs: '' };
       respuestas[key].obs = obs;
     }
 
     function renderChecklist() {
       const cont = document.getElementById('checklist-container');
+      const badge = document.getElementById('badge-rama');
       const unidad = document.getElementById('unidad').value;
+
       if (!unidad) {
-        cont.innerHTML = '<p style="color:var(--muted);margin:0;">Selecciona un vehículo o equipo para cargar los ítems.</p>';
+        badge.textContent = '';
+        cont.innerHTML = '<p style="color:var(--muted);margin:0;">Selecciona una unidad o equipo para mostrar los ítems.</p>';
         return;
       }
 
-      let html = '';
-      const pintarFila = (key, titulo) => {
+      const pintar = (key, nombre) => {
         const r = respuestas[key] || { estado: '', obs: '' };
-        html += `
-          <div class="item-row">
-            <div class="item-name">${titulo}</div>
-            <div class="estado-group">
-              <button type="button" class="estado-btn ok ${r.estado === 'OK' ? 'active' : ''}" onclick="setEstado('${key}','OK')">OK</button>
-              <button type="button" class="estado-btn warn ${r.estado === 'OBS' ? 'active' : ''}" onclick="setEstado('${key}','OBS')">OBS</button>
-              <button type="button" class="estado-btn bad ${r.estado === 'FALLA' ? 'active' : ''}" onclick="setEstado('${key}','FALLA')">FALLA</button>
+        return `
+          <div class="row-item">
+            <div class="row-top">
+              <div class="row-label">${nombre}</div>
+              <div class="chips">
+                <button type="button" class="chip ok ${r.estado === 'OK' ? 'active' : ''}" onclick="marcarEstado('${key}','OK')">OK</button>
+                <button type="button" class="chip obs ${r.estado === 'OBS' ? 'active' : ''}" onclick="marcarEstado('${key}','OBS')">OBS</button>
+                <button type="button" class="chip fail ${r.estado === 'FALLA' ? 'active' : ''}" onclick="marcarEstado('${key}','FALLA')">FALLA</button>
+              </div>
             </div>
-            <input type="text" class="obs-input" placeholder="Observación (opcional)" value="${(r.obs || '').replace(/"/g, '&quot;')}" oninput="setObs('${key}', this.value)" />
+            <input type="text" class="row-obs" placeholder="Observación (opcional)" value="${(r.obs || '').replace(/"/g, '&quot;')}" oninput="actualizarObs('${key}', this.value)" />
           </div>`;
       };
 
+      let html = '';
       if (flujoActual === 'preoperacional') {
+        badge.textContent = 'Preoperacional';
         SECCIONES_PRE.forEach((sec, sIdx) => {
-          html += `<div class="sec-title">${sec.titulo}</div>`;
-          sec.items.forEach((nombre, iIdx) => pintarFila(`pre_${sIdx}_${iIdx}`, nombre));
+          html += `<div class="sec-head">${sec.titulo}</div>`;
+          sec.items.forEach((nombre, iIdx) => { html += pintar(`pre_${sIdx}_${iIdx}`, nombre); });
         });
       } else {
-        const rama = RAMIFICACIONES_EQUIPOS[unidad] || { accion: 'ENVIAR_DIRECTO', secciones: [] };
+        const rama = RAMIFICACIONES_EQUIPOS[unidad] || { accion: 'ENVIAR_DIRECTO', secciones: [], etiqueta: 'Envío directo' };
+        badge.textContent = rama.etiqueta;
         if (rama.accion === 'ENVIAR_DIRECTO') {
-          html += `<div class="sec-title">Control directo</div>`;
-          pintarFila(`direct_${unidad}`, 'Control ' + unidad);
+          html += `<div class="sec-head">Control directo</div>`;
+          html += pintar(`direct_${unidad}`, 'Control ' + unidad);
         } else {
           SECCIONES_EQUIPOS.filter((s) => rama.secciones.includes(s.ubicacion)).forEach((sec) => {
-            html += `<div class="sec-title">${sec.ubicacion}</div>`;
+            html += `<div class="sec-head">${sec.ubicacion}</div>`;
             sec.items.forEach((nombre, iIdx) => {
               const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
-              pintarFila(key, nombre);
+              html += pintar(key, nombre);
             });
           });
         }
@@ -408,24 +434,23 @@
     async function manejarEvidencias(event) {
       const files = Array.from(event.target.files || []);
       for (const f of files) {
-        const comprimida = await comprimirImagen(f);
-        evidenciasAdjuntas.push(comprimida);
+        evidenciasAdjuntas.push(await comprimirImagen(f));
       }
       event.target.value = '';
-      renderPreview();
+      renderThumbs();
     }
 
-    function eliminarEvidencia(idx) {
+    function quitarEvidencia(idx) {
       evidenciasAdjuntas.splice(idx, 1);
-      renderPreview();
+      renderThumbs();
     }
 
-    function renderPreview() {
-      const cont = document.getElementById('preview-container');
+    function renderThumbs() {
+      const cont = document.getElementById('thumbs');
       cont.innerHTML = evidenciasAdjuntas.map((ev, idx) => `
-        <div class="preview-item">
+        <div class="thumb">
           <img src="data:${ev.mimeType};base64,${ev.base64}" alt="${ev.nombre}" />
-          <button type="button" onclick="eliminarEvidencia(${idx})">✕</button>
+          <button type="button" onclick="quitarEvidencia(${idx})">✕</button>
         </div>`).join('');
     }
 
@@ -435,24 +460,19 @@
       document.getElementById('unidad').value = '';
       document.getElementById('fecha-mantenimiento').value = '';
       renderChecklist();
-      renderPreview();
-      inicializarFechas();
+      renderThumbs();
+      setFechaHoraHoy();
     }
 
-    function toast(title, msg) {
+    function toast(title, body) {
       const el = document.getElementById('toast');
       document.getElementById('toast-title').textContent = title;
-      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-body').textContent = body;
       el.classList.add('show');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
     }
 
-    /**
-     * Envía el payload de inspección a Google Apps Script.
-     * - Si corre dentro del iframe de Apps Script, usa google.script.run.
-     * - Si corre en GitHub Pages (o en un entorno externo), envía POST con fetch().
-     */
     async function enviarPayloadBackend(payload) {
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         return new Promise((resolve, reject) => {
@@ -474,15 +494,12 @@
         body: JSON.stringify(payload)
       });
 
-      if (!resp.ok) {
-        throw new Error('HTTP ' + resp.status);
-      }
-
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const texto = await resp.text();
       try {
         return JSON.parse(texto);
       } catch (e) {
-        throw new Error('Respuesta no JSON desde Apps Script. Revisa que la implementación esté publicada como Cualquier persona.');
+        throw new Error('Respuesta no JSON desde Apps Script. Revisa la implementación pública como Cualquier persona.');
       }
     }
 
@@ -493,8 +510,8 @@
       const unidad = document.getElementById('unidad').value;
 
       if (!inspector) { toast('Falta inspector', 'Ingresa el nombre de quien realiza la inspección.'); return; }
-      if (!fechaReporte || !horaReporte) { toast('Falta fecha u hora', 'Completa la fecha y la hora del reporte.'); return; }
-      if (!unidad) { toast('Falta unidad', 'Selecciona el vehículo o equipo.'); return; }
+      if (!fechaReporte || !horaReporte) { toast('Falta fecha u hora', 'Completa la fecha y hora del reporte.'); return; }
+      if (!unidad) { toast('Falta unidad', 'Selecciona la unidad o equipo.'); return; }
 
       let ramificacion = 'Preoperacional';
       const items = [];
@@ -514,8 +531,7 @@
           if (!r.estado) faltantes++;
           items.push({ seccion: 'Envío directo', nombre: 'Control ' + unidad, estado: r.estado, observacion: r.obs || '' });
         } else {
-          const seccionesFiltradas = SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion));
-          seccionesFiltradas.forEach((sec) => sec.items.forEach((nombre, iIdx) => {
+          SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion)).forEach((sec) => sec.items.forEach((nombre, iIdx) => {
             const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
             const r = respuestas[key] || { estado: '', obs: '' };
             if (!r.estado) faltantes++;
@@ -525,7 +541,7 @@
       }
 
       if (faltantes > 0) {
-        toast('Campos incompletos', `Debes marcar todos los ítems obligatorios (${faltantes} sin marcar).`);
+        toast('Campos incompletos', `Marca todos los ítems obligatorios (${faltantes} sin marcar).`);
         return;
       }
 
@@ -562,7 +578,7 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    inicializarFechas();
+    setFechaHoraHoy();
     cambiarFlujo('preoperacional');
   </script>
 </body>
