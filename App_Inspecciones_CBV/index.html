@@ -112,10 +112,10 @@
         </button>
       </section>
 
-      <!-- SELECTOR DE FLUJO -->
+      <!-- SELECTOR DE FLUJO (SOLO 2 OPCIONES) -->
       <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-extrabold text-naval">¿Qué inspección deseas realizar primero?</h2>
+          <h2 class="text-sm sm:text-base font-extrabold text-naval">¿Qué inspección deseas realizar?</h2>
           <span id="indicador-flujo" class="text-xs font-bold px-3 py-1 rounded-full bg-naval text-dorado">
             Flujo: Chequeo Preoperacional
           </span>
@@ -149,26 +149,31 @@
       <!-- DATOS GENERALES Y SESIÓN DE MAQUINISTA -->
       <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p id="resumen-sesion" class="text-xs font-bold text-slate-600">
-            Sesión de maquinista para tablet compartida
-          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p id="resumen-sesion" class="text-xs font-bold text-slate-600">
+              Tablet compartida · Sin maquinista activo
+            </p>
+            <span id="badge-encadenado" class="hidden text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+              2.ª inspección del turno (cierre automático al guardar)
+            </span>
+          </div>
           <button
             type="button"
-            onclick="cambiarMaquinista()"
+            onclick="cerrarPerfilMaquinista(false)"
             class="text-xs font-extrabold text-bombero underline"
           >
-            Cambiar maquinista
+            Cerrar perfil
           </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div class="lg:col-span-2">
             <label for="inspector" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre de quien realiza la inspección *</label>
-            <input id="inspector" type="text" oninput="guardarSesionLocal()" placeholder="Nombre completo / grado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="inspector" type="text" autocomplete="off" oninput="guardarSesionLocal()" placeholder="Nombre completo / grado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label for="cedula" class="block text-xs font-bold uppercase text-slate-700 mb-1">Número de cédula *</label>
-            <input id="cedula" type="tel" inputmode="numeric" oninput="guardarSesionLocal()" placeholder="Ej. 1144123456" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="cedula" type="tel" inputmode="numeric" autocomplete="off" oninput="guardarSesionLocal()" placeholder="Ej. 1144123456" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label for="fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha *</label>
@@ -238,26 +243,65 @@
     </main>
   </div>
 
-  <!-- MODAL MI HISTORIAL -->
+  <!-- MODAL CIERRE / ENCADENADO DE TURNO -->
+  <div id="modal-cierre-turno" class="fixed inset-0 z-50 hidden bg-naval/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden border-2 border-dorado shadow-2xl">
+      <div class="bg-naval text-white px-5 py-3.5 border-b-2 border-dorado">
+        <p class="text-[10px] uppercase tracking-wider text-dorado font-bold">Control de tablet compartida</p>
+        <h3 class="text-base font-extrabold">Inspección registrada</h3>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <p id="cierre-mensaje" class="text-slate-700 font-semibold"></p>
+        <p id="cierre-cuenta" class="text-xs font-extrabold text-bombero">
+          El perfil se cerrará automáticamente en 30 segundos para proteger el turno.
+        </p>
+
+        <div class="flex flex-col gap-2.5">
+          <button
+            id="btn-encadenar-otra"
+            type="button"
+            onclick="encadenarOtraInspeccion()"
+            class="w-full py-3 px-4 rounded-xl bg-naval text-dorado font-extrabold text-xs shadow"
+          >
+            Hacer la otra inspección de esta unidad (mismo perfil)
+          </button>
+          <button
+            type="button"
+            onclick="confirmarCierrePerfil()"
+            class="w-full py-3 px-4 rounded-xl bg-bombero hover:bg-bomberoDark text-white font-extrabold text-xs shadow"
+          >
+            Cerrar perfil ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MI HISTORIAL (COMPACTO, SIN PDF) -->
   <div id="modal-historial" class="fixed inset-0 z-50 hidden bg-naval/75 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden border-2 border-dorado shadow-2xl">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[80dvh] flex flex-col overflow-hidden border-2 border-dorado shadow-2xl">
       <div class="bg-naval text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-dorado">
         <div>
-          <p class="text-[10px] uppercase tracking-wider text-dorado font-bold">PESV · Consulta por cédula</p>
-          <h3 class="text-base font-extrabold">Mi historial de inspecciones</h3>
+          <p class="text-[10px] uppercase tracking-wider text-dorado font-bold">Resumen reciente por cédula</p>
+          <h3 class="text-base font-extrabold">Mi historial</h3>
         </div>
         <button type="button" onclick="cerrarModalHistorial()" class="px-3 py-1 rounded-lg bg-bombero text-white text-xs font-extrabold">
           Cerrar
         </button>
       </div>
-      <div class="p-4 border-b border-slate-200 flex flex-wrap gap-2">
-        <input id="hist-cedula" type="tel" inputmode="numeric" placeholder="Número de cédula" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      <div class="p-3.5 border-b border-slate-200 flex flex-wrap gap-2">
+        <input id="hist-cedula" type="tel" inputmode="numeric" placeholder="Número de cédula" class="flex-1 min-w-[150px] rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <select id="hist-limite" onchange="consultarHistorial()" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+          <option value="5">Últimos 5</option>
+          <option value="8" selected>Últimos 8</option>
+          <option value="15">Últimos 15</option>
+        </select>
         <button type="button" onclick="consultarHistorial()" class="px-4 py-2 rounded-xl bg-naval text-dorado font-extrabold text-xs">
           Buscar
         </button>
       </div>
-      <div id="hist-contenido" class="p-4 overflow-y-auto space-y-2.5 text-sm">
-        <p class="text-slate-500 text-xs">Ingresa una cédula y pulsa Buscar.</p>
+      <div id="hist-contenido" class="p-3.5 overflow-y-auto space-y-2 text-xs">
+        <p class="text-slate-500">Ingresa una cédula y pulsa Buscar.</p>
       </div>
     </div>
   </div>
@@ -274,6 +318,7 @@
     const DB_STORE = 'pendientes_envio';
     const FOTO_MAX_LADO = 1280;
     const FOTO_CALIDAD_JPEG = 0.75;
+    const SEGUNDOS_CIERRE_AUTO = 30;
 
     const VEHICULOS_PRE = ['BR1', 'BR2', 'B3', 'AM4', 'L5'];
     const EQUIPOS_LISTA = [
@@ -354,6 +399,10 @@
     let respuestas = {};
     let appInicializada = false;
     let sincronizando = false;
+    let encadenadoPendiente = false;
+    let unidadEncadenada = '';
+    let timerCierreAuto = null;
+    let segundosRestantes = SEGUNDOS_CIERRE_AUTO;
 
     function inicializarApp() {
       if (appInicializada) return;
@@ -418,7 +467,11 @@
       const inspector = document.getElementById('inspector').value.trim();
       const cedula = normalizarCedula(document.getElementById('cedula').value);
       try {
-        localStorage.setItem(SESION_KEY, JSON.stringify({ inspector, cedula }));
+        if (inspector || cedula) {
+          localStorage.setItem(SESION_KEY, JSON.stringify({ inspector, cedula }));
+        } else {
+          localStorage.removeItem(SESION_KEY);
+        }
       } catch (e) {}
       actualizarResumenSesion();
     }
@@ -427,21 +480,93 @@
       const inspector = document.getElementById('inspector').value.trim();
       const cedula = normalizarCedula(document.getElementById('cedula').value);
       const el = document.getElementById('resumen-sesion');
-      if (!el) return;
-      if (inspector || cedula) {
-        el.textContent = `Maquinista activo: ${inspector || 'Sin nombre'} · CC ${cedula || 'Sin cédula'}`;
-      } else {
-        el.textContent = 'Sesión de maquinista para tablet compartida';
+      const badge = document.getElementById('badge-encadenado');
+      if (el) {
+        if (inspector || cedula) {
+          el.textContent = `Maquinista activo: ${inspector || 'Sin nombre'} · CC ${cedula || 'Sin cédula'}`;
+        } else {
+          el.textContent = 'Tablet compartida · Sin maquinista activo';
+        }
+      }
+      if (badge) {
+        badge.classList.toggle('hidden', !encadenadoPendiente);
       }
     }
 
-    function cambiarMaquinista() {
+    function cerrarPerfilMaquinista(silencioso) {
+      limpiarTemporizadorCierre();
+      encadenadoPendiente = false;
+      unidadEncadenada = '';
       try { localStorage.removeItem(SESION_KEY); } catch (e) {}
       document.getElementById('inspector').value = '';
       document.getElementById('cedula').value = '';
       actualizarResumenSesion();
-      document.getElementById('inspector').focus();
-      toast('Sesión limpiada', 'Ingresa el nombre y cédula del nuevo maquinista.');
+      if (!silencioso) {
+        document.getElementById('inspector').focus();
+        toast('Perfil cerrado', 'Ingresa nombre y cédula del siguiente maquinista.');
+      }
+    }
+
+    function limpiarTemporizadorCierre() {
+      if (timerCierreAuto) {
+        clearInterval(timerCierreAuto);
+        timerCierreAuto = null;
+      }
+    }
+
+    function abrirModalCierreTurno(mensaje, permitirEncadenar) {
+      limpiarTemporizadorCierre();
+      segundosRestantes = SEGUNDOS_CIERRE_AUTO;
+
+      document.getElementById('cierre-mensaje').textContent = mensaje;
+      const btnEnc = document.getElementById('btn-encadenar-otra');
+      const cuenta = document.getElementById('cierre-cuenta');
+
+      if (permitirEncadenar) {
+        btnEnc.classList.remove('hidden');
+        const destino = flujoActual === 'preoperacional' ? 'Inspección de Equipos' : 'Chequeo Preoperacional';
+        btnEnc.textContent = `Hacer ${destino} de ${unidadEncadenada} (mismo perfil)`;
+        cuenta.textContent = `Cierre automático del perfil en ${segundosRestantes} s.`;
+      } else {
+        btnEnc.classList.add('hidden');
+        cuenta.textContent = `Cerrando perfil automáticamente en ${segundosRestantes} s.`;
+      }
+
+      document.getElementById('modal-cierre-turno').classList.remove('hidden');
+
+      timerCierreAuto = setInterval(() => {
+        segundosRestantes--;
+        if (segundosRestantes <= 0) {
+          confirmarCierrePerfil();
+          return;
+        }
+        cuenta.textContent = permitirEncadenar
+          ? `Cierre automático del perfil en ${segundosRestantes} s.`
+          : `Cerrando perfil automáticamente en ${segundosRestantes} s.`;
+      }, 1000);
+    }
+
+    function confirmarCierrePerfil() {
+      document.getElementById('modal-cierre-turno').classList.add('hidden');
+      cerrarPerfilMaquinista(false);
+    }
+
+    function encadenarOtraInspeccion() {
+      limpiarTemporizadorCierre();
+      document.getElementById('modal-cierre-turno').classList.add('hidden');
+
+      const siguienteFlujo = flujoActual === 'preoperacional' ? 'equipos' : 'preoperacional';
+      encadenadoPendiente = true;
+      seleccionarFlujo(siguienteFlujo);
+
+      const selUnidad = document.getElementById('unidad');
+      if (unidadEncadenada && Array.from(selUnidad.options).some((o) => o.value === unidadEncadenada)) {
+        selUnidad.value = unidadEncadenada;
+        renderFlujo();
+      }
+
+      actualizarResumenSesion();
+      toast('Turno encadenado', 'Completa esta segunda inspección; al guardar se cerrará el perfil.');
     }
 
     function abrirDbOffline() {
@@ -993,14 +1118,25 @@
         evidencias: evidenciasAdjuntas
       };
 
+      const eraEncadenada = encadenadoPendiente;
+      unidadEncadenada = unidad;
+
       if (!navigator.onLine) {
         try {
           await encolarPendiente(payload);
           await actualizarContadorPendientes();
           btn.disabled = false;
           btn.textContent = 'Guardar Inspección';
-          toast('Guardado sin conexión', 'Quedó en cola y se enviará automáticamente al volver el internet.');
           limpiarFormularioCompleto();
+          if (eraEncadenada) {
+            cerrarPerfilMaquinista(false);
+            toast('Guardado sin conexión', 'Turno completado y perfil cerrado automáticamente.');
+          } else {
+            abrirModalCierreTurno(
+              'Quedó en cola offline y se enviará al volver el internet.',
+              VEHICULOS_PRE.includes(unidad)
+            );
+          }
         } catch (errDb) {
           btn.disabled = false;
           btn.textContent = 'Guardar Inspección';
@@ -1014,15 +1150,33 @@
         btn.disabled = false;
         btn.textContent = 'Guardar Inspección';
         toast(res.ok ? 'Guardado' : 'Error', res.mensaje || 'Operación completada.');
-        if (res.ok) limpiarFormularioCompleto();
+        if (res.ok) {
+          limpiarFormularioCompleto();
+          if (eraEncadenada) {
+            cerrarPerfilMaquinista(false);
+          } else {
+            abrirModalCierreTurno(
+              res.mensaje || 'Registro guardado correctamente.',
+              VEHICULOS_PRE.includes(unidad)
+            );
+          }
+        }
       } catch (err) {
         try {
           await encolarPendiente(payload);
           await actualizarContadorPendientes();
           btn.disabled = false;
           btn.textContent = 'Guardar Inspección';
-          toast('En cola offline', 'No hubo respuesta inmediata; se reintentará automáticamente.');
           limpiarFormularioCompleto();
+          if (eraEncadenada) {
+            cerrarPerfilMaquinista(false);
+            toast('En cola offline', 'Turno completado y perfil cerrado automáticamente.');
+          } else {
+            abrirModalCierreTurno(
+              'No hubo respuesta inmediata; quedó en cola para reintento automático.',
+              VEHICULOS_PRE.includes(unidad)
+            );
+          }
         } catch (errDb) {
           btn.disabled = false;
           btn.textContent = 'Guardar Inspección';
@@ -1044,29 +1198,30 @@
 
     async function consultarHistorial() {
       const ced = normalizarCedula(document.getElementById('hist-cedula').value);
+      const limite = Number(document.getElementById('hist-limite').value || 8);
       const cont = document.getElementById('hist-contenido');
       if (!ced) {
-        cont.innerHTML = '<p class="text-bombero text-xs font-bold">Ingresa un número de cédula válido.</p>';
+        cont.innerHTML = '<p class="text-bombero font-bold">Ingresa un número de cédula válido.</p>';
         return;
       }
       if (!navigator.onLine) {
-        cont.innerHTML = '<p class="text-slate-600 text-xs">Sin conexión: el historial remoto requiere internet.</p>';
+        cont.innerHTML = '<p class="text-slate-600">Sin conexión: el historial remoto requiere internet.</p>';
         return;
       }
 
-      cont.innerHTML = '<p class="text-slate-500 text-xs">Consultando historial...</p>';
+      cont.innerHTML = '<p class="text-slate-500">Consultando...</p>';
 
       try {
-        const url = `${EXEC_URL}?accion=historial&cedula=${encodeURIComponent(ced)}&limite=25`;
+        const url = `${EXEC_URL}?accion=historial&cedula=${encodeURIComponent(ced)}&limite=${encodeURIComponent(limite)}`;
         const resp = await fetch(url, { redirect: 'follow' });
         const data = await resp.json();
         if (!data.ok) {
-          cont.innerHTML = `<p class="text-bombero text-xs font-bold">${escapeHtml(data.mensaje || 'Error al consultar.')}</p>`;
+          cont.innerHTML = `<p class="text-bombero font-bold">${escapeHtml(data.mensaje || 'Error al consultar.')}</p>`;
           return;
         }
-        const registros = data.registros || [];
+        const registros = (data.registros || []).slice(0, limite);
         if (!registros.length) {
-          cont.innerHTML = `<p class="text-slate-600 text-xs">No hay inspecciones registradas para la cédula ${escapeHtml(ced)}.</p>`;
+          cont.innerHTML = `<p class="text-slate-600">No hay inspecciones recientes para la cédula ${escapeHtml(ced)}.</p>`;
           return;
         }
 
@@ -1075,22 +1230,18 @@
           const badge = esNovedad
             ? 'bg-red-100 text-red-800'
             : 'bg-emerald-100 text-emerald-800';
-          const linkPdf = r.enlacePdf
-            ? `<a href="${escapeHtml(r.enlacePdf)}" target="_blank" rel="noopener" class="text-xs font-extrabold text-naval underline">PDF PESV</a>`
-            : '';
           return `
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-extrabold text-naval text-xs">${escapeHtml(r.folio)} · ${escapeHtml(r.unidad)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${badge}">${escapeHtml(r.estadoGeneral)}</span>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-extrabold text-naval truncate">${escapeHtml(r.unidad)} · ${escapeHtml(r.folio)}</p>
+                <p class="text-[11px] text-slate-600">${escapeHtml(r.fechaReporte)} ${escapeHtml(r.horaReporte)} · OK ${escapeHtml(r.itemsOk)} / Nov ${escapeHtml(r.itemsNovedad)}</p>
               </div>
-              <p class="text-xs text-slate-600">${escapeHtml(r.tipo)} · ${escapeHtml(r.fechaReporte)} ${escapeHtml(r.horaReporte)} · OK: ${escapeHtml(r.itemsOk)} / Nov: ${escapeHtml(r.itemsNovedad)}</p>
-              <div class="flex flex-wrap gap-3">${linkPdf}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${badge}">${escapeHtml(r.estadoGeneral)}</span>
             </div>
           `;
         }).join('');
       } catch (err) {
-        cont.innerHTML = `<p class="text-bombero text-xs font-bold">${escapeHtml(err.message || 'No se pudo cargar el historial.')}</p>`;
+        cont.innerHTML = `<p class="text-bombero font-bold">${escapeHtml(err.message || 'No se pudo cargar el historial.')}</p>`;
       }
     }
 
