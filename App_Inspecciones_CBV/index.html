@@ -113,7 +113,7 @@
           >
             <span class="block text-[11px] uppercase tracking-wider text-bombero font-bold">Opción 2</span>
             <span class="block text-base font-extrabold">Inspección de Equipos y Herramientas</span>
-            <span class="block text-xs text-slate-500">Ramificado: BR1/BR2/L5, B3 (B1), AM4 (AM1), Motosierras y más</span>
+            <span class="block text-xs text-slate-500">Ramificado: BR1/BR2/L5, B3, AM4 (AM1), Motosierras y más · Con cantidad</span>
           </button>
         </div>
       </section>
@@ -219,7 +219,7 @@
           'Parte Superior Externa', 'Costado Derecho (Copiloto)', 'Costado Izquierdo (Conductor)', 'Cabina'
         ],
         mostrarMotosierra: false,
-        etiqueta: 'Sección 2 (B1 · Gabinetes y Máquina)'
+        etiqueta: 'Sección 2 (B3 · Gabinetes y Máquina)'
       },
       'AM4': {
         accion: 'SECCIONES',
@@ -490,8 +490,8 @@
             <div class="p-4 space-y-2.5">
               ${sec.items.map((nombre, iIdx) => {
                 const key = `pre_${sIdx}_${iIdx}`;
-                const cur = respuestas[key] || { estado: '', obs: '' };
-                return filaEstado(key, sec.titulo, nombre, cur, ['Cumple', 'No Cumple']);
+                const cur = respuestas[key] || { estado: '', obs: '', cantidad: '' };
+                return filaEstado(key, sec.titulo, nombre, cur, ['Cumple', 'No Cumple'], false);
               }).join('')}
             </div>
           </div>
@@ -506,12 +506,12 @@
 
       if (rama.accion === 'ENVIAR_DIRECTO') {
         const key = `direct_${unidad}`;
-        const cur = respuestas[key] || { estado: '', obs: '' };
+        const cur = respuestas[key] || { estado: '', obs: '', cantidad: '' };
         cont.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
             <h3 class="font-extrabold text-sm text-naval">${escapeHtml(unidad)} — Envío directo</h3>
-            <p class="text-xs text-slate-600">Marca el estado del control directo para ${escapeHtml(unidad)} y agrega observación si aplica.</p>
-            ${filaEstado(key, 'Envío directo', 'Control ' + unidad, cur, ['ENVIO DIRECTO', 'CON NOVEDAD'])}
+            <p class="text-xs text-slate-600">Marca el estado del control directo para ${escapeHtml(unidad)}, indica cantidad si aplica y agrega observación.</p>
+            ${filaEstado(key, 'Envío directo', 'Control ' + unidad, cur, ['ENVIO DIRECTO', 'CON NOVEDAD'], true)}
           </div>
         `;
         return;
@@ -532,21 +532,34 @@
                 : sec.ubicacion === 'Equipo Menor'
                   ? ['OPERATIVO', 'CON NOVEDAD']
                   : ['SI', 'NO'];
-              const cur = respuestas[key] || { estado: '', obs: '' };
-              return filaEstado(key, sec.ubicacion, nombre, cur, opciones);
+              const cur = respuestas[key] || { estado: '', obs: '', cantidad: '' };
+              return filaEstado(key, sec.ubicacion, nombre, cur, opciones, true);
             }).join('')}
           </div>
         </details>
       `).join('');
     }
 
-    function filaEstado(key, seccion, nombre, cur, opciones) {
+    function filaEstado(key, seccion, nombre, cur, opciones, mostrarCantidad) {
       const secEsc = escapeJs(seccion);
       const nomEsc = escapeJs(nombre);
+      const campoCantidad = mostrarCantidad
+        ? `<input
+            type="number"
+            min="0"
+            step="1"
+            value="${escapeHtml(cur.cantidad ?? '')}"
+            oninput="setCantidad('${key}','${secEsc}','${nomEsc}',this.value)"
+            placeholder="Cant."
+            title="Cantidad encontrada"
+            class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-center font-bold text-naval"
+          />`
+        : '';
+
       return `
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div class="lg:w-1/3 text-sm font-bold text-naval">${escapeHtml(nombre)} *</div>
-          <div class="flex flex-wrap gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             ${opciones.map((op) => {
               const active = cur.estado === op;
               const esPositivo = op === 'Cumple' || op === 'SI' || op === 'BUENA' || op === 'OPERATIVO' || op === 'ENVIO DIRECTO';
@@ -555,6 +568,7 @@
                 : 'bg-white text-slate-700 border-slate-300';
               return `<button type="button" onclick="setEstado('${key}','${secEsc}','${nomEsc}','${op}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border ${cls}">${op}</button>`;
             }).join('')}
+            ${campoCantidad}
           </div>
           <input type="text" value="${escapeHtml(cur.obs || '')}" oninput="setObs('${key}','${secEsc}','${nomEsc}',this.value)" placeholder="Observación..." class="lg:w-1/3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
         </div>
@@ -562,12 +576,16 @@
     }
 
     function setEstado(key, seccion, nombre, estado) {
-      respuestas[key] = { ...(respuestas[key] || { obs: '' }), seccion, nombre, estado };
+      respuestas[key] = { ...(respuestas[key] || { obs: '', cantidad: '' }), seccion, nombre, estado };
       renderFlujo();
     }
 
+    function setCantidad(key, seccion, nombre, cantidad) {
+      respuestas[key] = { ...(respuestas[key] || { estado: '', obs: '' }), seccion, nombre, cantidad };
+    }
+
     function setObs(key, seccion, nombre, obs) {
-      respuestas[key] = { ...(respuestas[key] || { estado: '' }), seccion, nombre, obs };
+      respuestas[key] = { ...(respuestas[key] || { estado: '', cantidad: '' }), seccion, nombre, obs };
     }
 
     function leerArchivoCrudo_(file) {
@@ -675,24 +693,26 @@
 
       if (flujoActual === 'preoperacional') {
         SECCIONES_PRE.forEach((sec, sIdx) => sec.items.forEach((nombre, iIdx) => {
-          const r = respuestas[`pre_${sIdx}_${iIdx}`] || { estado: '', obs: '' };
+          const r = respuestas[`pre_${sIdx}_${iIdx}`] || { estado: '', obs: '', cantidad: '' };
           if (!r.estado) faltantes++;
-          items.push({ seccion: sec.titulo, nombre, estado: r.estado, observacion: r.obs || '' });
+          items.push({ seccion: sec.titulo, nombre, cantidad: '', estado: r.estado, observacion: r.obs || '' });
         }));
       } else {
         const rama = RAMIFICACIONES_EQUIPOS[unidad] || { accion: 'ENVIAR_DIRECTO', secciones: [], etiqueta: 'Envío directo' };
         ramificacion = rama.etiqueta;
         if (rama.accion === 'ENVIAR_DIRECTO') {
-          const r = respuestas[`direct_${unidad}`] || { estado: '', obs: '' };
+          const r = respuestas[`direct_${unidad}`] || { estado: '', obs: '', cantidad: '' };
           if (!r.estado) faltantes++;
-          items.push({ seccion: 'Envío directo', nombre: 'Control ' + unidad, estado: r.estado, observacion: r.obs || '' });
+          const cantVal = r.cantidad === '' || r.cantidad === undefined ? '' : Number(r.cantidad);
+          items.push({ seccion: 'Envío directo', nombre: 'Control ' + unidad, cantidad: cantVal, estado: r.estado, observacion: r.obs || '' });
         } else {
           const seccionesFiltradas = SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion));
           seccionesFiltradas.forEach((sec) => sec.items.forEach((nombre, iIdx) => {
             const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
-            const r = respuestas[key] || { estado: '', obs: '' };
+            const r = respuestas[key] || { estado: '', obs: '', cantidad: '' };
             if (!r.estado) faltantes++;
-            items.push({ seccion: sec.ubicacion, nombre, estado: r.estado, observacion: r.obs || '' });
+            const cantVal = r.cantidad === '' || r.cantidad === undefined ? '' : Number(r.cantidad);
+            items.push({ seccion: sec.ubicacion, nombre, cantidad: cantVal, estado: r.estado, observacion: r.obs || '' });
           }));
         }
       }
