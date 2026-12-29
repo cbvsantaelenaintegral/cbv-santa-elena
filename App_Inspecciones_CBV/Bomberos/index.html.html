@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B192C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CBV Inspecciones" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png" />
+  <title>CBV Santa Elena - Inspecciones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            naval: '#0B192C',
+            bombero: '#C8102E',
+            bomberoDark: '#9E0B24',
+            dorado: '#FFD700'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      -webkit-overflow-scrolling: auto;
+    }
+    #scroll-area {
+      height: calc(100dvh - 76px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    button, summary {
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-naval overflow-hidden">
+
+  <!-- ENCABEZADO -->
+  <header class="bg-naval text-white border-b-4 border-dorado h-[76px] flex items-center shadow z-30">
+    <div class="max-w-5xl w-full mx-auto px-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-dorado flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+          <img
+            src="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png"
+            alt="Escudo Cuerpo de Bomberos Voluntarios de Santa Elena"
+            class="w-full h-full object-contain p-0.5"
+          />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-dorado font-bold">
+            1988 · Dignidad y Civismo · Valle del Cauca
+          </p>
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight truncate">
+            Cuerpo de Bomberos Voluntarios de Santa Elena
+          </h1>
+        </div>
+      </div>
+
+      <button
+        id="btn-instalar-pwa"
+        type="button"
+        onclick="accionInstalarPwa()"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-dorado text-naval font-extrabold text-xs shrink-0 shadow"
+      >
+        Instalar app
+      </button>
+    </div>
+  </header>
+
+  <div id="scroll-area">
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 space-y-5 pb-16">
+
+      <!-- SELECTOR DE FLUJO -->
+      <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-naval">¿Qué inspección deseas realizar primero?</h2>
+          <span id="indicador-flujo" class="text-xs font-bold px-3 py-1 rounded-full bg-naval text-dorado">
+            Flujo: Chequeo Preoperacional
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="btn-modo-pre"
+            type="button"
+            onclick="seleccionarFlujo('preoperacional')"
+            class="p-4 rounded-2xl border-2 border-naval bg-bombero text-white text-left transition shadow"
+          >
+            <span class="block text-[11px] uppercase tracking-wider text-dorado font-bold">Opción 1</span>
+            <span class="block text-base font-extrabold">Chequeo Preoperacional de Vehículos</span>
+            <span class="block text-xs text-white/85">BR1, BR2, B3, AM4, L5 · Motor, cabina, SOAT y seguridad</span>
+          </button>
+
+          <button
+            id="btn-modo-eq"
+            type="button"
+            onclick="seleccionarFlujo('equipos')"
+            class="p-4 rounded-2xl border-2 border-slate-200 bg-white text-naval text-left hover:border-naval transition shadow-sm"
+          >
+            <span class="block text-[11px] uppercase tracking-wider text-bombero font-bold">Opción 2</span>
+            <span class="block text-base font-extrabold">Inspección de Equipos y Herramientas</span>
+            <span class="block text-xs text-slate-500">Ramificado: BR1/BR2/L5, B3 (B1), AM4 (AM1), Motosierras y más</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- DATOS GENERALES -->
+      <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="lg:col-span-2">
+          <label for="inspector" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre de quien realiza la inspección *</label>
+          <input id="inspector" type="text" placeholder="Nombre completo / grado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="fecha" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha *</label>
+          <input id="fecha" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="hora" class="block text-xs font-bold uppercase text-slate-700 mb-1">Hora *</label>
+          <input id="hora" type="time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4">
+          <label for="unidad" id="lbl-unidad" class="block text-xs font-bold uppercase text-slate-700 mb-1">Vehículo al que se realiza el Chequeo Preoperacional *</label>
+          <select id="unidad" onchange="renderFlujo()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold bg-white"></select>
+          <p id="badge-ramificacion" class="hidden mt-2 text-xs font-bold text-bombero"></p>
+        </div>
+      </section>
+
+      <!-- CONTENIDO DINÁMICO -->
+      <section id="contenedor-secciones" class="space-y-4"></section>
+
+      <!-- CAMPO EXTRA MOTOSIERRA -->
+      <section id="bloque-motosierra" class="hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+        <h3 class="font-extrabold text-sm text-naval">Datos adicionales de Motosierra</h3>
+        <div>
+          <label for="fecha-mantenimiento" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fecha último mantenimiento</label>
+          <input id="fecha-mantenimiento" type="date" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </section>
+
+      <!-- EVIDENCIAS -->
+      <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase text-slate-700">Fotografías o video de novedades</h3>
+            <p class="text-[11px] text-slate-500">Puedes agregar varias tandas, quitar una foto o cancelar todas antes de guardar.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="abrirSelectorEvidencias()"
+              class="px-3.5 py-2 rounded-xl bg-naval text-dorado font-extrabold text-xs shadow"
+            >
+              + Agregar fotos / video
+            </button>
+            <button
+              id="btn-cancelar-evidencias"
+              type="button"
+              onclick="cancelarTodasEvidencias()"
+              class="hidden px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-naval font-extrabold text-xs"
+            >
+              Cancelar / Quitar todas
+            </button>
+          </div>
+        </div>
+
+        <input id="evidencias" type="file" accept="image/*,video/*" multiple class="hidden" />
+        <p id="lista-archivos" class="text-xs text-slate-500">Sin archivos seleccionados.</p>
+        <div id="galeria-evidencias" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- BOTÓN GUARDAR -->
+      <div class="flex justify-end">
+        <button id="btn-guardar" type="button" onclick="guardar()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-bombero hover:bg-bomberoDark text-white font-extrabold text-sm shadow">
+          Guardar Inspección
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-naval text-white border-l-4 border-dorado px-4 py-3 shadow-2xl text-sm">
+    <p id="toast-t" class="font-extrabold text-dorado"></p>
+    <p id="toast-m" class="text-xs text-white/90 mt-0.5"></p>
+  </div>
+
+  <script>
+    const EXEC_URL = 'PEGA_AQUI_TU_URL_EXEC_DE_APPS_SCRIPT';
+    const FOTO_MAX_LADO = 1280;
+    const FOTO_CALIDAD_JPEG = 0.75;
+
+    const VEHICULOS_PRE = ['BR1', 'BR2', 'B3', 'AM4', 'L5'];
+    const EQUIPOS_LISTA = [
+      'BR1', 'BR2', 'B3', 'AM4', 'L5',
+      'MOTOSIERRA 01', 'MOTOSIERRA 02', 'MOTOSIERRA 03', 'MOTOSIERRA 04',
+      'SOPLADORA', 'MAC3-01', 'MAC3-02', 'MOTOBOMBA 01', 'MOTOBOMBA 02'
+    ];
+
+    const RAMIFICACIONES_EQUIPOS = {
+      'BR1': { accion: 'ENVIAR_DIRECTO', secciones: [], mostrarMotosierra: false, etiqueta: 'Envío directo (sin secciones adicionales)' },
+      'BR2': { accion: 'ENVIAR_DIRECTO', secciones: [], mostrarMotosierra: false, etiqueta: 'Envío directo (sin secciones adicionales)' },
+      'L5':  { accion: 'ENVIAR_DIRECTO', secciones: [], mostrarMotosierra: false, etiqueta: 'Envío directo (sin secciones adicionales)' },
+      'B3': {
+        accion: 'SECCIONES',
+        secciones: [
+          'Gabinete 1', 'Gabinete 2', 'Gabinete 3', 'Gabinete 4', 'Gabinete 5', 'Gabinete 6',
+          'Parte Superior Externa', 'Costado Derecho (Copiloto)', 'Costado Izquierdo (Conductor)', 'Cabina'
+        ],
+        mostrarMotosierra: false,
+        etiqueta: 'Sección 2 (B1 · Gabinetes y Máquina)'
+      },
+      'AM4': {
+        accion: 'SECCIONES',
+        secciones: [
+          'Gaveta 1 Accesorios', 'Gaveta 2 Quirúrgico', 'Gaveta 3 Pediátrico', 'Gaveta 4',
+          'Gaveta 5', 'Gaveta 6', 'Gaveta 7', 'Gaveta 8', 'Gaveta 9', 'Gaveta 10'
+        ],
+        mostrarMotosierra: false,
+        etiqueta: 'Sección 3 (AM1 · Gavetas APH)'
+      },
+      'MOTOSIERRA 01': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Sección 4 (MOTOSIERRA 01)' },
+      'MOTOSIERRA 02': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Sección 5 (MOTOSIERRA 02)' },
+      'MOTOSIERRA 03': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Siguiente sección (MOTOSIERRA 03)' },
+      'MOTOSIERRA 04': { accion: 'MOTOSIERRA', secciones: ['Motosierra'], mostrarMotosierra: true, etiqueta: 'Siguiente sección (MOTOSIERRA 04)' },
+      'SOPLADORA': { accion: 'EQUIPO_MENOR', secciones: ['Equipo Menor'], mostrarMotosierra: false, etiqueta: 'Siguiente sección (SOPLADORA)' },
+      'MAC3-01': { accion: 'EQUIPO_MENOR', secciones: ['Equipo Menor'], mostrarMotosierra: false, etiqueta: 'Siguiente sección (MAC3-01)' },
+      'MAC3-02': { accion: 'EQUIPO_MENOR', secciones: ['Equipo Menor'], mostrarMotosierra: false, etiqueta: 'Siguiente sección (MAC3-02)' },
+      'MOTOBOMBA 01': { accion: 'EQUIPO_MENOR', secciones: ['Equipo Menor'], mostrarMotosierra: false, etiqueta: 'Siguiente sección (MOTOBOMBA 01)' },
+      'MOTOBOMBA 02': { accion: 'EQUIPO_MENOR', secciones: ['Equipo Menor'], mostrarMotosierra: false, etiqueta: 'Siguiente sección (MOTOBOMBA 02)' }
+    };
+
+    const SECCIONES_PRE = [
+      { titulo: 'Inspección Visual Externa', items: ['Revisión del estado general de la carrocería, parabrisas y vidrios'] },
+      { titulo: 'Chequeo del Compartimiento del Motor', items: ['Nivel de aceite del motor', 'Nivel de refrigerante y estado de la batería', 'Revisión de correas, fugas y nivel del líquido de frenos'] },
+      { titulo: 'Chequeo Interno de Cabina', items: ['Funcionamiento del tablero, bocina, limpia parabrisas y luces internas', 'Estado del cinturón de seguridad y sistemas de comunicación (radio/radioteléfono)'] },
+      { titulo: 'Documentación Obligatoria', items: ['Licencia de tránsito, SOAT, revisión técnico-mecánica y documentos vigentes'] },
+      { titulo: 'Elementos de Seguridad', items: ['Extintor, botiquín, conos, linternas, cuñas y chalecos reflectivos'] }
+    ];
+
+    const SECCIONES_EQUIPOS = [
+      { ubicacion: 'Gabinete 1', items: ['Canastilla 4"', 'Unión macho 1 1/2"', 'Unión hembra 1 1/2"', 'Unión macho 2"', 'Reducciones 2" a 1 1/2"', 'Llave hidrante', 'Llaves pico de loro', 'Llave pico de loro e hidrante'] },
+      { ubicacion: 'Gabinete 2', items: ['Eductor espuma', 'Guantes carnaza (2 pares)', 'Botiquín'] },
+      { ubicacion: 'Gabinete 3', items: ['Extintor 20 lb', 'Tramos 2 1/2" (2)', 'Tramos 1 1/2" (6)'] },
+      { ubicacion: 'Gabinete 4', items: ['Caja herramientas', 'Llave pestón #18', 'Hombre solo', 'Porras caucho (2)', 'Alicate', 'Palanca gato', 'Destornillador estría', 'Destornillador pala', 'Llave pernos #41', 'Rompe vidrios', 'Juego llaves #6-#32', 'Manguera inflar llantas', 'Cables batería', 'Paletas pare y siga', 'Conos', 'Gato hidráulico'] },
+      { ubicacion: 'Gabinete 5', items: ['Hacha', 'Halligan', 'Mini pala', 'Tacos estabilizar (4)'] },
+      { ubicacion: 'Gabinete 6', items: ['Bombas espalda nuevas (2)', 'Bombas espalda usadas (2)'] },
+      { ubicacion: 'Parte Superior Externa', items: ['Pala cuadrada', 'Palencia', 'Rastrillo', 'Bate fuego', 'Escoba industrial', 'Llaves piso (2)', 'Monitor', 'Preconectada 1 1/2"', 'Tramos 2 1/2" (3)'] },
+      { ubicacion: 'Costado Derecho (Copiloto)', items: ['Escalera dos cuerpos'] },
+      { ubicacion: 'Costado Izquierdo (Conductor)', items: ['Tramos succión 4 1/2" (2)'] },
+      { ubicacion: 'Cabina', items: ['Chalecos reflectivos (2)', 'Botiquín', 'Carpeta manual y documentos', 'Radio comunicación fijo'] },
+      { ubicacion: 'Gaveta 1 Accesorios', items: ['Batas desechables', 'Sábanas desechables', 'Servilletas (10)', 'Tapabocas N95 (8)', 'Bolsas rojas', 'Bolsas blancas'] },
+      { ubicacion: 'Gaveta 2 Quirúrgico', items: ['Vendas algodón 6x5 (5)', 'Vendas elásticas 5x5 (5)', 'Cánulas nasales adulto (4)', 'Máscaras simples adulto (4)', 'Máscara Ventury'] },
+      { ubicacion: 'Gaveta 3 Pediátrico', items: ['Tensiómetro pediátrico', 'Brazalete pediátrico', 'Fonendoscopio pediátrico', 'Cánulas pediátricas (4)', 'Máscaras no-R pediátricas (2)', 'Aspirador nasal pediátrico', 'Collarines cervicales pediátricos (2)', 'Tensiómetro adulto', 'Fonendoscopio adulto'] },
+      { ubicacion: 'Gaveta 4', items: ['Silla rescate / tabla medio dorso', 'Arnés FEL', 'Bala oxígeno portátil', 'Manómetro'] },
+      { ubicacion: 'Gaveta 5', items: ['Compresas (5)', 'Gasas (20)', 'Tapabocas quirúrgicos (20)', 'Vendas 5x5 (4)', 'Vendas 4x5 (4)', 'Torniquete', 'Esparadrapo', 'Micropore', 'Glucómetro', 'Termómetro digital', 'Tijera corta todo'] },
+      { ubicacion: 'Gaveta 6', items: ['Monitor signos vitales', 'Saturador oxígeno', 'Brazalete TA', 'Aspirador secreciones', 'Manguera aspirador', 'Sonda #12', 'Sonda #10'] },
+      { ubicacion: 'Gaveta 7', items: ['Flujómetro vidrio', 'Miplex'] },
+      { ubicacion: 'Gaveta 8', items: ['Cánula orofaríngea #3', 'Cánula orofaríngea #4', 'Cánula orofaríngea #5', 'BVM'] },
+      { ubicacion: 'Gaveta 9', items: ['Cloruros sodio 500ml (3)', 'Lactato Ringer 500ml (3)', 'Dextrosa 5% 500ml (2)', 'Cloruros sodio 100ml (3)', 'Equipos macrogoteo (3)', 'Catéter #18 (2)', 'Catéter #20 (2)', 'Catéter #22 (2)', 'Catéter #24 (2)'] },
+      { ubicacion: 'Gaveta 10', items: ['Cilindros oxígeno base (2)', 'Caja guantes'] },
+      { ubicacion: 'Motosierra', items: ['Filo cadenilla'] },
+      { ubicacion: 'Equipo Menor', items: ['Estado operativo general del equipo'] }
+    ];
+
+    let flujoActual = 'preoperacional';
+    let deferredInstallPrompt = null;
+    let evidenciasAdjuntas = [];
+    let respuestas = {};
+    let appInicializada = false;
+
+    function inicializarApp() {
+      if (appInicializada) return;
+      appInicializada = true;
+
+      establecerFechaHoraActual();
+      configurarSinReboteTactil();
+      configurarPwa();
+      seleccionarFlujo('preoperacional');
+      renderGaleriaEvidencias();
+
+      const inputEv = document.getElementById('evidencias');
+      if (inputEv) {
+        inputEv.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const procesados = await procesarArchivosSeleccionados(files);
+          evidenciasAdjuntas = evidenciasAdjuntas.concat(procesados);
+          e.target.value = '';
+          renderGaleriaEvidencias();
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', inicializarApp);
+    } else {
+      inicializarApp();
+    }
+
+    function establecerFechaHoraActual() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mi = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('fecha').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('hora').value = `${hh}:${mi}`;
+    }
+
+    function limpiarFormularioCompleto() {
+      respuestas = {};
+      evidenciasAdjuntas = [];
+      document.getElementById('inspector').value = '';
+      document.getElementById('fecha-mantenimiento').value = '';
+      document.getElementById('evidencias').value = '';
+      establecerFechaHoraActual();
+      renderGaleriaEvidencias();
+      seleccionarFlujo(flujoActual);
+      const area = document.getElementById('scroll-area');
+      if (area) area.scrollTop = 0;
+    }
+
+    function abrirSelectorEvidencias() {
+      document.getElementById('evidencias').click();
+    }
+
+    function eliminarEvidencia(idx) {
+      evidenciasAdjuntas.splice(idx, 1);
+      renderGaleriaEvidencias();
+    }
+
+    function cancelarTodasEvidencias() {
+      evidenciasAdjuntas = [];
+      document.getElementById('evidencias').value = '';
+      renderGaleriaEvidencias();
+    }
+
+    function renderGaleriaEvidencias() {
+      const galeria = document.getElementById('galeria-evidencias');
+      const texto = document.getElementById('lista-archivos');
+      const btnCancelar = document.getElementById('btn-cancelar-evidencias');
+
+      if (!evidenciasAdjuntas.length) {
+        texto.textContent = 'Sin archivos seleccionados.';
+        btnCancelar.classList.add('hidden');
+        galeria.innerHTML = '';
+        return;
+      }
+
+      texto.textContent = 'Archivos listos para enviar: ' + evidenciasAdjuntas.length;
+      btnCancelar.classList.remove('hidden');
+
+      galeria.innerHTML = evidenciasAdjuntas.map((arc, idx) => {
+        const esVideo = arc.mimeType && arc.mimeType.indexOf('video/') === 0;
+        const preview = esVideo
+          ? `<div class="h-28 bg-naval text-dorado flex items-center justify-center text-xs font-bold p-2 text-center">VIDEO</div>`
+          : `<img src="data:${escapeHtml(arc.mimeType)};base64,${arc.base64}" alt="${escapeHtml(arc.nombre)}" class="h-28 w-full object-cover" />`;
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col justify-between">
+            ${preview}
+            <div class="p-2 space-y-1.5">
+              <p class="text-[11px] font-bold text-naval truncate">${escapeHtml(arc.nombre)}</p>
+              <button
+                type="button"
+                onclick="eliminarEvidencia(${idx})"
+                class="w-full py-1 rounded-lg bg-bombero text-white text-[11px] font-extrabold"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function configurarPwa() {
+      const btnInstalar = document.getElementById('btn-instalar-pwa');
+      const esStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (esStandalone && btnInstalar) {
+        btnInstalar.classList.add('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnInstalar) btnInstalar.classList.remove('hidden');
+      });
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    async function accionInstalarPwa() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById('btn-instalar-pwa').classList.add('hidden');
+        return;
+      }
+      toast(
+        'Instalar sin barra',
+        'En iPhone/iPad: Compartir → Agregar a inicio. En Android/Tablet: Menú ⋮ → Instalar aplicación.'
+      );
+    }
+
+    function configurarSinReboteTactil() {
+      const area = document.getElementById('scroll-area');
+      if (!area) return;
+      let startY = 0;
+
+      area.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+      }, { passive: true });
+
+      area.addEventListener('touchmove', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const target = e.target;
+        if (target && target.closest && target.closest('input, textarea, select')) return;
+
+        const deltaY = e.touches[0].clientY - startY;
+        const atTop = area.scrollTop <= 0;
+        const atBottom = Math.ceil(area.scrollTop + area.clientHeight) >= area.scrollHeight;
+        if ((atTop && deltaY > 0) || (atBottom && deltaY < 0)) e.preventDefault();
+      }, { passive: false });
+    }
+
+    function seleccionarFlujo(flujo) {
+      flujoActual = flujo;
+      const btnPre = document.getElementById('btn-modo-pre');
+      const btnEq = document.getElementById('btn-modo-eq');
+      const ind = document.getElementById('indicador-flujo');
+      const lblUnidad = document.getElementById('lbl-unidad');
+      const selUnidad = document.getElementById('unidad');
+
+      if (flujo === 'preoperacional') {
+        btnPre.className = 'p-4 rounded-2xl border-2 border-naval bg-bombero text-white text-left transition shadow';
+        btnEq.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white text-naval text-left hover:border-naval transition shadow-sm';
+        ind.textContent = 'Flujo: Chequeo Preoperacional';
+        lblUnidad.textContent = 'Vehículo al que se realiza el Chequeo Preoperacional *';
+        selUnidad.innerHTML = VEHICULOS_PRE.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      } else {
+        btnEq.className = 'p-4 rounded-2xl border-2 border-bombero bg-naval text-dorado text-left transition shadow';
+        btnPre.className = 'p-4 rounded-2xl border-2 border-slate-200 bg-white text-naval text-left hover:border-naval transition shadow-sm';
+        ind.textContent = 'Flujo: Inspección de Equipos y Herramientas';
+        lblUnidad.textContent = 'Vehículo o equipo al que se realiza la inspección *';
+        selUnidad.innerHTML = EQUIPOS_LISTA.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      }
+      if (selUnidad.options.length > 0 && !selUnidad.value) selUnidad.selectedIndex = 0;
+      renderFlujo();
+    }
+
+    function renderFlujo() {
+      const cont = document.getElementById('contenedor-secciones');
+      const unidad = document.getElementById('unidad').value;
+      const badgeRama = document.getElementById('badge-ramificacion');
+      const bloqueMoto = document.getElementById('bloque-motosierra');
+
+      if (!unidad) {
+        cont.innerHTML = '';
+        return;
+      }
+
+      if (flujoActual === 'preoperacional') {
+        badgeRama.classList.add('hidden');
+        bloqueMoto.classList.add('hidden');
+        cont.innerHTML = SECCIONES_PRE.map((sec, sIdx) => `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="bg-naval text-dorado px-4 py-2.5 font-extrabold text-sm">${escapeHtml(sec.titulo)}</div>
+            <div class="p-4 space-y-2.5">
+              ${sec.items.map((nombre, iIdx) => {
+                const key = `pre_${sIdx}_${iIdx}`;
+                const cur = respuestas[key] || { estado: '', obs: '' };
+                return filaEstado(key, sec.titulo, nombre, cur, ['Cumple', 'No Cumple']);
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      const rama = RAMIFICACIONES_EQUIPOS[unidad] || { accion: 'ENVIAR_DIRECTO', secciones: [], mostrarMotosierra: false, etiqueta: 'Envío directo' };
+      badgeRama.textContent = 'Ramificación activa: ' + rama.etiqueta;
+      badgeRama.classList.remove('hidden');
+      bloqueMoto.classList.toggle('hidden', !rama.mostrarMotosierra);
+
+      if (rama.accion === 'ENVIAR_DIRECTO') {
+        const key = `direct_${unidad}`;
+        const cur = respuestas[key] || { estado: '', obs: '' };
+        cont.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h3 class="font-extrabold text-sm text-naval">${escapeHtml(unidad)} — Envío directo</h3>
+            <p class="text-xs text-slate-600">Marca el estado del control directo para ${escapeHtml(unidad)} y agrega observación si aplica.</p>
+            ${filaEstado(key, 'Envío directo', 'Control ' + unidad, cur, ['ENVIO DIRECTO', 'CON NOVEDAD'])}
+          </div>
+        `;
+        return;
+      }
+
+      const seccionesFiltradas = SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion));
+      cont.innerHTML = seccionesFiltradas.map((sec, sIdx) => `
+        <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm" ${sIdx < 2 ? 'open' : ''}>
+          <summary class="cursor-pointer bg-naval text-white px-4 py-3 font-extrabold text-sm flex justify-between items-center">
+            <span class="text-dorado">${escapeHtml(sec.ubicacion)}</span>
+            <span class="text-xs text-slate-300">${sec.items.length} ítem(s)</span>
+          </summary>
+          <div class="p-4 space-y-2.5">
+            ${sec.items.map((nombre, iIdx) => {
+              const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
+              const opciones = sec.ubicacion === 'Motosierra'
+                ? ['BUENA', 'REGULAR', 'MALA']
+                : sec.ubicacion === 'Equipo Menor'
+                  ? ['OPERATIVO', 'CON NOVEDAD']
+                  : ['SI', 'NO'];
+              const cur = respuestas[key] || { estado: '', obs: '' };
+              return filaEstado(key, sec.ubicacion, nombre, cur, opciones);
+            }).join('')}
+          </div>
+        </details>
+      `).join('');
+    }
+
+    function filaEstado(key, seccion, nombre, cur, opciones) {
+      const secEsc = escapeJs(seccion);
+      const nomEsc = escapeJs(nombre);
+      return `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="lg:w-1/3 text-sm font-bold text-naval">${escapeHtml(nombre)} *</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${opciones.map((op) => {
+              const active = cur.estado === op;
+              const esPositivo = op === 'Cumple' || op === 'SI' || op === 'BUENA' || op === 'OPERATIVO' || op === 'ENVIO DIRECTO';
+              const cls = active
+                ? (esPositivo ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-bombero text-white border-bomberoDark')
+                : 'bg-white text-slate-700 border-slate-300';
+              return `<button type="button" onclick="setEstado('${key}','${secEsc}','${nomEsc}','${op}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold border ${cls}">${op}</button>`;
+            }).join('')}
+          </div>
+          <input type="text" value="${escapeHtml(cur.obs || '')}" oninput="setObs('${key}','${secEsc}','${nomEsc}',this.value)" placeholder="Observación..." class="lg:w-1/3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+        </div>
+      `;
+    }
+
+    function setEstado(key, seccion, nombre, estado) {
+      respuestas[key] = { ...(respuestas[key] || { obs: '' }), seccion, nombre, estado };
+      renderFlujo();
+    }
+
+    function setObs(key, seccion, nombre, obs) {
+      respuestas[key] = { ...(respuestas[key] || { estado: '' }), seccion, nombre, obs };
+    }
+
+    function leerArchivoCrudo_(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result || '').split(',')[1] || '';
+          resolve({ nombre: file.name, mimeType: file.type || 'application/octet-stream', base64 });
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function comprimirImagenCanvas_(file) {
+      return new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let ancho = img.naturalWidth || img.width;
+            let alto = img.naturalHeight || img.height;
+            if (ancho > FOTO_MAX_LADO || alto > FOTO_MAX_LADO) {
+              if (ancho >= alto) {
+                alto = Math.round((alto * FOTO_MAX_LADO) / ancho);
+                ancho = FOTO_MAX_LADO;
+              } else {
+                ancho = Math.round((ancho * FOTO_MAX_LADO) / alto);
+                alto = FOTO_MAX_LADO;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, ancho);
+            canvas.height = Math.max(1, alto);
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { URL.revokeObjectURL(objectUrl); resolve(null); return; }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const base64 = canvas.toDataURL('image/jpeg', FOTO_CALIDAD_JPEG).split(',')[1] || '';
+            const nombreBase = (file.name || 'evidencia').replace(/\.[^/.]+$/, '');
+            URL.revokeObjectURL(objectUrl);
+            resolve({ nombre: nombreBase + '.jpg', mimeType: 'image/jpeg', base64 });
+          } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            resolve(null);
+          }
+        };
+        img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(null); };
+        img.src = objectUrl;
+      });
+    }
+
+    async function procesarArchivosSeleccionados(files) {
+      const resultados = await Promise.all(files.map(async (file) => {
+        if (file.type && file.type.indexOf('image/') === 0) {
+          const comprimida = await comprimirImagenCanvas_(file);
+          if (comprimida && comprimida.base64) return comprimida;
+        }
+        return leerArchivoCrudo_(file);
+      }));
+      return resultados.filter(Boolean);
+    }
+
+    async function guardar() {
+      const inspector = document.getElementById('inspector').value.trim();
+      const fechaReporte = document.getElementById('fecha').value;
+      const horaReporte = document.getElementById('hora').value;
+      const unidad = document.getElementById('unidad').value;
+
+      if (!inspector) { toast('Falta inspector', 'Ingresa el nombre de quien realiza la inspección.'); return; }
+      if (!fechaReporte || !horaReporte) { toast('Falta fecha u hora', 'Completa la fecha y la hora del reporte.'); return; }
+      if (!unidad) { toast('Falta unidad', 'Selecciona el vehículo o equipo.'); return; }
+
+      let ramificacion = 'Preoperacional';
+      const items = [];
+      let faltantes = 0;
+
+      if (flujoActual === 'preoperacional') {
+        SECCIONES_PRE.forEach((sec, sIdx) => sec.items.forEach((nombre, iIdx) => {
+          const r = respuestas[`pre_${sIdx}_${iIdx}`] || { estado: '', obs: '' };
+          if (!r.estado) faltantes++;
+          items.push({ seccion: sec.titulo, nombre, estado: r.estado, observacion: r.obs || '' });
+        }));
+      } else {
+        const rama = RAMIFICACIONES_EQUIPOS[unidad] || { accion: 'ENVIAR_DIRECTO', secciones: [], etiqueta: 'Envío directo' };
+        ramificacion = rama.etiqueta;
+        if (rama.accion === 'ENVIAR_DIRECTO') {
+          const r = respuestas[`direct_${unidad}`] || { estado: '', obs: '' };
+          if (!r.estado) faltantes++;
+          items.push({ seccion: 'Envío directo', nombre: 'Control ' + unidad, estado: r.estado, observacion: r.obs || '' });
+        } else {
+          const seccionesFiltradas = SECCIONES_EQUIPOS.filter((sec) => rama.secciones.includes(sec.ubicacion));
+          seccionesFiltradas.forEach((sec) => sec.items.forEach((nombre, iIdx) => {
+            const key = `eq_${unidad}_${sec.ubicacion}_${iIdx}`.replace(/[^a-zA-Z0-9_]/g, '_');
+            const r = respuestas[key] || { estado: '', obs: '' };
+            if (!r.estado) faltantes++;
+            items.push({ seccion: sec.ubicacion, nombre, estado: r.estado, observacion: r.obs || '' });
+          }));
+        }
+      }
+
+      if (faltantes > 0) {
+        toast('Campos incompletos', `Debes marcar todos los ítems obligatorios (${faltantes} sin marcar).`);
+        return;
+      }
+
+      if (!EXEC_URL || EXEC_URL.indexOf('http') !== 0) {
+        toast('Falta URL /exec', 'Configura EXEC_URL en index.html con la URL de tu implementación de Apps Script.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-guardar');
+      btn.disabled = true;
+      btn.textContent = 'Guardando datos...';
+
+      const payload = {
+        tipo: flujoActual,
+        inspector,
+        unidad,
+        ramificacion,
+        fechaReporte,
+        horaReporte,
+        fechaMantenimiento: document.getElementById('fecha-mantenimiento').value,
+        items,
+        evidencias: evidenciasAdjuntas
+      };
+
+      try {
+        const resp = await fetch(EXEC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const res = await resp.json();
+        btn.disabled = false;
+        btn.textContent = 'Guardar Inspección';
+        toast(res.ok ? 'Guardado' : 'Error', res.mensaje || 'Operación completada.');
+        if (res.ok) limpiarFormularioCompleto();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Inspección';
+        toast('Error de conexión', err.message || 'No se pudo conectar con Apps Script.');
+      }
+    }
+
+    function toast(t, m) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-t').textContent = t;
+      document.getElementById('toast-m').textContent = m;
+      el.classList.remove('hidden');
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>

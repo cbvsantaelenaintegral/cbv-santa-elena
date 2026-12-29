@@ -1,0 +1,25 @@
+{
+  "name": "CBV Santa Elena - Inspecciones",
+  "short_name": "CBV Inspecciones",
+  "description": "Chequeo preoperacional vehicular, gabinetes y gavetas APH - CBV Santa Elena",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B192C",
+  "theme_color": "#0B192C",
+  "icons": [
+    {
+      "src": "https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
