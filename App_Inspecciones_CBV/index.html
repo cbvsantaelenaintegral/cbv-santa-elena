@@ -9,7 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CBV Inspecciones" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png" />
+  <link rel="icon" type="image/png" href="./pwa-icon.png" />
+  <link rel="apple-touch-icon" href="./pwa-icon.png" />
   <title>CBV Santa Elena - Inspecciones</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -53,11 +54,11 @@
   <header class="bg-naval text-white border-b-4 border-dorado h-[76px] flex items-center shadow z-30">
     <div class="max-w-5xl w-full mx-auto px-4 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-dorado flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-naval border-2 border-dorado flex items-center justify-center shrink-0 overflow-hidden shadow-md">
           <img
-            src="https://cbvsantaelenaintegral.github.io/cbv-santa-elena/App_Bomberos_Santa_Elena/icon-192.png"
-            alt="Escudo Cuerpo de Bomberos Voluntarios de Santa Elena"
-            class="w-full h-full object-contain p-0.5"
+            src="./pwa-icon.png"
+            alt="Ícono PWA Inspección Preoperacional CBV Santa Elena"
+            class="w-full h-full object-cover"
           />
         </div>
         <div class="min-w-0">
@@ -796,7 +797,7 @@
       }
       toast(
         'Instalar sin barra',
-        'En iPhone/iPad: Compartir → Agregar a inicio. En Android/Tablet: Menú ⋮ → Instalar aplicación.'
+        'En iPhone/iPad: Compartir → Agregar a inicio. En Android/PC/Tablet: Menú ⋮ → Instalar aplicación.'
       );
     }
 
